@@ -1,22 +1,29 @@
-# Python virtual environment & cache
+# Python virtual environments
 venv/
 .venv/
 env/
+ENV/
+
+# Python cache & build artifacts
 __pycache__/
 *.py[cod]
 *$py.class
+*.egg-info/
+.pytest_cache/
 
-# Local SQLite database (auto-generated at runtime)
+# Local SQLite databases
 *.db
 *.sqlite
 *.sqlite3
+*.sqlite3-journal
 
-# Editor / OS / Backup files
-.vscode/
-.idea/
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# OS & editor metadata
 .DS_Store
 Thumbs.db
-*.backup-*
-*.bak
-*.log
-.env
+.vscode/
+.idea/

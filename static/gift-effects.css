@@ -1,0 +1,317 @@
+/* ==========================================================================
+   LiveCast 直播禮物特效樣式表 (深藍黑背景高對比、柔和金/薄荷綠/淡紫/櫻花粉點綴)
+   ========================================================================== */
+#livecast-gift-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* 絕對不影響底下按鈕與視訊點擊 */
+  overflow: hidden;
+  z-index: 32; /* 限制在視訊區，字幕與控制提示保持在上層 */
+  font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif;
+}
+
+/* Canvas 粒子畫布與 SVG 舞台容器 */
+.lc-gift-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.lc-gift-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8%; /* 偏中下方呈現，避開中央偏上的主播臉部 */
+  box-sizing: border-box;
+  z-index: 2;
+}
+
+/* 左上角精緻毛玻璃送禮橫幅 (Toast Banner) */
+.lc-gift-banner {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(251, 191, 36, 0.2);
+  color: #f8fafc;
+  font-size: clamp(12px, 1.8vw, 14px);
+  letter-spacing: 0.5px;
+  z-index: 3;
+  transform: translateX(-120%);
+  opacity: 0;
+  animation: lcBannerSlide 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lc-gift-banner.lc-banner-out {
+  animation: lcBannerFadeOut 0.45s ease-in forwards;
+}
+
+.lc-gift-banner-badge {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
+.lc-gift-banner-sender {
+  color: #6ee7b7;
+  font-weight: 700;
+}
+
+.lc-gift-banner-name {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+@keyframes lcBannerSlide {
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes lcBannerFadeOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(-30px); opacity: 0; }
+}
+
+/* 通用禮物包裹容器尺寸（響應式支援桌機與手機） */
+.lc-gift-wrapper {
+  position: relative;
+  width: min(320px, 68vw);
+  height: min(260px, 52vh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   1. 摩天輪 (Ferris Wheel) 動畫樣式
+   ========================================================================== */
+.lc-fw-root {
+  animation: lcFwLifecycle 5.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 0 14px rgba(192, 132, 252, 0.38));
+}
+
+/* 輪盤順時針緩慢旋轉 */
+.lc-fw-wheel {
+  transform-origin: 150px 125px;
+  animation: lcFwSpin 10s linear infinite;
+}
+
+/* 車廂反向旋轉，確保車廂永遠保持垂直不翻轉 */
+.lc-fw-cabin {
+  animation: lcFwCounterSpin 10s linear infinite;
+}
+
+.lc-fw-glow-ring {
+  animation: lcFwPulse 2s ease-in-out infinite alternate;
+}
+
+@keyframes lcFwSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes lcFwCounterSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes lcFwPulse {
+  from { opacity: 0.45; }
+  to { opacity: 0.95; }
+}
+
+@keyframes lcFwLifecycle {
+  0% { opacity: 0; transform: translateY(35px) scale(0.82); }
+  16% { opacity: 1; transform: translateY(0) scale(1); }
+  82% { opacity: 1; transform: translateY(-4px) scale(1.03); }
+  100% { opacity: 0; transform: translateY(-18px) scale(0.94); }
+}
+
+/* ==========================================================================
+   2. 特斯拉 (Futuristic EV) 動畫樣式
+   ========================================================================== */
+.lc-tesla-root {
+  width: min(360px, 78vw);
+  height: min(170px, 36vh);
+  animation: lcTeslaDrive 3.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  filter: drop-shadow(0 8px 20px rgba(52, 211, 153, 0.45));
+}
+
+.lc-tesla-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lcFwSpin 0.35s linear infinite;
+}
+
+@keyframes lcTeslaDrive {
+  0% {
+    opacity: 0;
+    transform: translateX(-115%) scale(0.85) skewX(-10deg);
+  }
+  25% {
+    opacity: 1;
+    transform: translateX(-6%) scale(1) skewX(-2deg);
+  }
+  68% {
+    opacity: 1;
+    transform: translateX(8%) scale(1.02) skewX(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(125%) scale(0.95) skewX(12deg);
+  }
+}
+
+/* ==========================================================================
+   3. 大別墅 (Luxury Villa) 動畫樣式
+   ========================================================================== */
+.lc-villa-root {
+  animation: lcVillaLifecycle 5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.35));
+}
+
+/* 窗戶依序亮起暖金光 */
+.lc-villa-win {
+  fill: #1e293b;
+  transition: fill 0.4s ease;
+  animation: lcVillaWinLight 0.6s ease forwards;
+  animation-delay: var(--win-delay, 0.8s);
+}
+
+@keyframes lcVillaWinLight {
+  0% { fill: #1e293b; filter: none; }
+  60% { fill: #fef08a; filter: drop-shadow(0 0 8px #fbbf24); }
+  100% { fill: #fbbf24; filter: drop-shadow(0 0 5px rgba(251, 191, 36, 0.8)); }
+}
+
+@keyframes lcVillaLifecycle {
+  0% {
+    opacity: 0;
+    transform: translateY(55px) scale(0.78);
+    filter: brightness(1.8) blur(4px);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: drop-shadow(0 0 18px rgba(251, 191, 36, 0.4));
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(0) scale(1.02);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.86);
+  }
+}
+
+/* ==========================================================================
+   4. 星光補給 (Starlight Supply) 動畫樣式
+   ========================================================================== */
+.lc-supply-root {
+  animation: lcSupplyLifecycle 3.2s ease forwards;
+}
+
+.lc-supply-box {
+  transform-origin: 150px 175px;
+  animation: lcSupplyDropBounce 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lc-supply-beam {
+  animation: lcSupplyBeamFade 3.2s ease forwards;
+}
+
+.lc-supply-star-emblem {
+  transform-origin: 150px 132px;
+  animation: lcSupplyStarPop 3.2s ease forwards;
+}
+
+@keyframes lcSupplyDropBounce {
+  0% { transform: translateY(-210px) scale(0.75, 1.15); opacity: 0; }
+  20% { transform: translateY(0) scale(1.14, 0.86); opacity: 1; }
+  30% { transform: translateY(-18px) scale(0.95, 1.05); }
+  40% { transform: translateY(0) scale(1.04, 0.96); }
+  50% { transform: translateY(0) scale(1, 1); }
+  85% { transform: translateY(-4px) scale(1); opacity: 1; }
+  100% { transform: translateY(-16px) scale(0.85); opacity: 0; }
+}
+
+@keyframes lcSupplyBeamFade {
+  0% { opacity: 0; }
+  18% { opacity: 0.75; }
+  55% { opacity: 0.25; }
+  100% { opacity: 0; }
+}
+
+@keyframes lcSupplyStarPop {
+  0%, 22% { transform: translateY(15px) scale(0); opacity: 0; }
+  38% { transform: translateY(-26px) scale(1.25); opacity: 1; }
+  52% { transform: translateY(-20px) scale(1); opacity: 1; }
+  85% { transform: translateY(-24px) scale(1.05); opacity: 1; }
+  100% { transform: translateY(-32px) scale(0.6); opacity: 0; }
+}
+
+@keyframes lcSupplyLifecycle {
+  0% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Keep tall gifts lower and fully inside the shorter mobile video area. */
+@media (max-width: 768px) and (orientation: portrait) {
+  .lc-gift-stage[data-gift="ferris"],
+  .lc-gift-stage[data-gift="villa"],
+  .lc-gift-stage[data-gift="supply"] {
+    padding: 48px 8px 10px;
+  }
+  .lc-gift-stage[data-gift="ferris"] .lc-gift-wrapper,
+  .lc-gift-stage[data-gift="villa"] .lc-gift-wrapper,
+  .lc-gift-stage[data-gift="supply"] .lc-gift-wrapper {
+    width: min(280px, 80%);
+    height: min(220px, 100%);
+    min-height: 0;
+    flex-shrink: 1;
+  }
+}
+
+/* ==========================================================================
+   無障礙減量動態支援 (prefers-reduced-motion: reduce)
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .lc-fw-wheel,
+  .lc-fw-cabin,
+  .lc-tesla-wheel {
+    animation: none !important;
+  }
+  .lc-fw-root,
+  .lc-tesla-root,
+  .lc-villa-root,
+  .lc-supply-root,
+  .lc-supply-box {
+    animation: lcReducedMotionFade 2.6s ease-in-out forwards !important;
+    transform: none !important;
+  }
+  @keyframes lcReducedMotionFade {
+    0% { opacity: 0; }
+    20%, 80% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}

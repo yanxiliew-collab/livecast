@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <script src="/static/i18n.js?v=20261117-v33"></script>
+    <script src="/static/themes.js?v=20261116-v31"></script>
+    <title>LiveCast 控制大廳</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0b0f19;
+            color: #f1f5f9;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            height: 52px;
+            background: #111827;
+            border-bottom: 1px solid #1f2937;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+        .brand { font-size: 1.05rem; font-weight: 700; color: #38bdf8; letter-spacing: 0.5px; }
+        .user-nav { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; }
+        .user-badge { background: #1e293b; padding: 4px 10px; border-radius: 4px; border: 1px solid #334155; color: #cbd5e1; }
+        .btn-logout { background: #991b1b; color: #fff; border: 1px solid #ef4444; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+        .btn-logout:hover { background: #7f1d1d; }
+        .header-action { display: inline-flex; align-items: center; justify-content: center; line-height: 1.15; min-height: 38px; padding: 7px 13px; border: 1px solid var(--line); border-radius: 999px; background: #142238; color: #e5f4ff; font-size: .82rem; font-weight: 650; cursor: pointer; }
+        .header-action:hover { border-color: rgba(85,214,194,.55); background: #1a2d43; }
+        .auth-open-btn { background: var(--accent); color: #06201e; border-color: var(--accent); }
+        .auth-open-btn:hover { background: #7be6d4; }
+
+        main {
+            flex: 1;
+            max-width: 1000px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 本地內聯卡片結構取代所有彈出視窗 */
+        .panel-card {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 6px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .panel-title { font-size: 0.95rem; font-weight: 600; color: #cbd5e1; }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .input-box {
+            flex: 1;
+            min-width: 220px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            padding: 8px 12px;
+            color: #fff;
+            font-size: 0.88rem;
+            outline: none;
+        }
+        .input-box:focus { border-color: #38bdf8; }
+
+        .btn-action {
+            background: #2563eb;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 0.88rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-action:hover { background: #1d4ed8; }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #1f2937;
+        }
+
+        .btn-refresh {
+            background: transparent;
+            border: 1px solid #334155;
+            color: #38bdf8;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .btn-refresh:hover { background: #1e293b; }
+
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .room-card {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 6px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            cursor: pointer;
+            transition: border-color 0.15s;
+        }
+        .room-card:hover { border-color: #38bdf8; }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .room-title { font-size: 0.92rem; font-weight: 600; color: #f1f5f9; }
+        .live-tag {
+            background: #7f1d1d;
+            color: #fecaca;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid #dc2626;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            color: #94a3b8;
+            border-top: 1px solid #1e293b;
+            padding-top: 8px;
+        }
+        /* Refined lobby visual system */
+        :root { color-scheme: dark; --surface: #111a2b; --surface-2: #162238; --line: rgba(148,163,184,.16); --muted: #93a4bd; --accent: #55d6c2; }
+        body { background: radial-gradient(ellipse at 14% -10%, rgba(34,112,133,.22), transparent 42%), #080e19; }
+        header { height: 68px; padding: 0 clamp(18px, 5vw, 64px); background: rgba(10,17,29,.86); border-color: var(--line); backdrop-filter: blur(16px); }
+        .brand { color: #e5fbf7; letter-spacing: .08em; font-size: .92rem; }
+        .brand::before { content: ""; width: 9px; height: 9px; display: inline-block; margin-right: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 18px rgba(85,214,194,.7); vertical-align: 1px; }
+        .user-badge { border-radius: 999px; padding: 7px 13px; background: #121f32; border-color: var(--line); }
+        .btn-logout { border-radius: 999px; padding: 7px 13px; background: rgba(190,67,83,.15); border-color: rgba(248,113,133,.32); }
+        main { max-width: 1160px; padding: clamp(28px, 6vh, 64px) 24px 48px; gap: 24px; }
+        .lobby-hero { display: flex; flex-direction: column; gap: 12px; margin-bottom: 2px; }
+        .lobby-hero h1 { color: #f2f8ff; font-size: clamp(1.7rem, 4vw, 2.65rem); font-weight: 750; letter-spacing: -.045em; line-height: 1.15; }
+        .lobby-hero p { color: var(--muted); font-size: .96rem; line-height: 1.6; }
+        .panel-card { border-radius: 18px; padding: 22px; gap: 14px; background: linear-gradient(135deg, rgba(20,35,54,.96), rgba(15,25,41,.96)); border-color: var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.16); }
+        .panel-title { color: #e7f0fb; font-size: 1rem; }
+        .input-box { min-height: 46px; border-radius: 11px; border-color: var(--line); background: rgba(4,11,21,.64); padding: 10px 14px; }
+        .input-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(85,214,194,.12); }
+        .btn-action { min-height: 46px; border-radius: 11px; padding: 10px 18px; background: var(--accent); color: #06201e; font-weight: 700; }
+        .btn-action:hover { background: #7be6d4; }
+        .btn-action.secondary { background: rgba(148,163,184,.12); color: #d6e2f1; border: 1px solid var(--line); }
+        .btn-action.secondary:hover { background: rgba(148,163,184,.2); }
+        .auth-message { min-height: 1.3em; color: #a8bbd1; font-size: .84rem; }
+        .auth-message.error { color: #ffadb9; }
+        .section-header { color: #e7f0fb; font-size: 1.05rem; border: 0; padding: 4px 0 0; }
+        .btn-refresh { border-radius: 999px; padding: 8px 13px; border-color: var(--line); color: #c3d4e7; }
+        .btn-refresh:hover { background: #18283e; }
+        .section-actions { display: flex; align-items: center; gap: 10px; }
+        .room-search { width: min(260px, 42vw); min-height: 38px; padding: 7px 12px; color: #e6effa; background: #0e1726; border: 1px solid var(--line); border-radius: 999px; outline: none; }
+        .room-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(85,214,194,.1); }
+        .rooms-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; }
+        .room-card { position: relative; min-height: 156px; justify-content: space-between; border-radius: 16px; padding: 20px; background: linear-gradient(145deg, #142238, #101a2a); border-color: var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.15); }
+        .room-card:hover, .room-card:focus-visible { transform: translateY(-3px); border-color: rgba(85,214,194,.64); box-shadow: 0 18px 38px rgba(0,0,0,.25); outline: none; }
+        .card-header { gap: 12px; align-items: flex-start; }
+        .room-title { color: #f3f7fc; font-size: 1rem; line-height: 1.45; }
+        .live-tag { flex: none; border-radius: 999px; border-color: rgba(248,113,133,.24); background: rgba(248,113,133,.12); color: #ff9cab; padding: 4px 9px; letter-spacing: .08em; }
+        .card-footer { margin-top: 22px; padding-top: 14px; border-color: var(--line); color: #a6b5c9; }
+        #roomsGrid > div[style] { border: 1px dashed var(--line); border-radius: 16px; background: rgba(17,26,43,.5); }
+        .rooms-state { grid-column: 1/-1; min-height: 150px; display: grid; place-items: center; padding: 24px; color: var(--muted); text-align: center; border: 1px dashed var(--line); border-radius: 16px; background: rgba(17,26,43,.5); }
+        .rooms-state.error { color: #ffadb9; border-color: rgba(248,113,133,.28); }
+        .create-room-fab { position: fixed; z-index: 30; right: clamp(18px, 4vw, 42px); bottom: 28px; width: 62px; height: 62px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.18); border-radius: 50%; background: var(--accent); color: #06201e; box-shadow: 0 12px 32px rgba(0,0,0,.38), 0 0 0 6px rgba(85,214,194,.09); font-size: 2rem; font-weight: 500; line-height: 1; cursor: pointer; transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .2s, background .2s; }
+        .create-room-fab:hover { box-shadow: 0 16px 38px rgba(0,0,0,.42), 0 0 0 9px rgba(85,214,194,.13); background: #7be6d4; }
+        .create-room-fab.open { transform: rotate(-45deg); }
+        .modal-backdrop { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; padding: 20px; background: rgba(3,8,16,.68); backdrop-filter: blur(8px); }
+        .modal-backdrop.active { display: grid; animation: modal-fade .18s ease-out; }
+        .modal-card { width: min(100%, 440px); padding: 24px; border: 1px solid rgba(148,163,184,.2); border-radius: 20px; background: linear-gradient(145deg, #17263b, #101a2a); box-shadow: 0 28px 90px rgba(0,0,0,.48); animation: modal-rise .22s cubic-bezier(.2,.8,.2,1); }
+        .modal-card [hidden] { display: none !important; }
+        .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+        .modal-head h2 { color: #f2f8ff; font-size: 1.25rem; letter-spacing: -.02em; }
+        .modal-subtitle { margin-top: 6px; color: var(--muted); font-size: .86rem; line-height: 1.55; }
+        .modal-close { width: 36px; height: 36px; flex: none; border: 1px solid var(--line); border-radius: 50%; background: rgba(148,163,184,.08); color: #dbe8f7; font-size: 1.2rem; cursor: pointer; }
+        .modal-form { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+        .modal-form .input-box { width: 100%; min-width: 0; }
+        .modal-form .btn-action { width: 100%; }
+        .modal-message { min-height: 1.25em; margin-top: 8px; color: #a8bbd1; font-size: .84rem; }
+        .modal-message.error { color: #ffadb9; }
+        .modal-link { border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; text-align: left; }
+        .modal-link:hover { text-decoration: underline; }
+        .modal-guest-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 16px; color: var(--muted); font-size: .86rem; }
+        @keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes modal-rise { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @media (max-width: 640px) {
+            header { min-height: 60px; height: auto; padding: 8px 14px; gap: 8px; }
+            main { padding: 30px 16px 104px; gap: 18px; }
+            .brand { flex: 1 0 100%; }
+            .user-nav { width: 100%; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+            .user-badge { margin-right: auto; }
+            .user-badge { padding: 5px 8px; font-size: .75rem; }
+            .header-action { min-height: 34px; padding: 6px 9px; font-size: .74rem; }
+            .btn-logout { padding: 5px 9px; }
+            .panel-card { padding: 18px; }
+            .input-box { min-width: 100%; }
+            .create-room-fab { right: 18px; bottom: 20px; width: 58px; height: 58px; }
+        }
+        @media (max-width: 520px) { .section-header { align-items: flex-start; } .section-actions { flex-wrap: wrap; justify-content: flex-end; } .room-search { width: 100%; } .modal-card { padding: 20px; border-radius: 17px; } }
+        @media (max-width: 640px) {
+            header { min-height: 0; height: auto; align-items: stretch; flex-direction: column; gap: 10px; padding: 12px 16px; }
+            .brand { flex: none; width: 100%; font-size: .9rem; white-space: nowrap; }
+              .user-nav { width: 100%; min-width: 0; gap: 6px; flex-wrap: nowrap; align-items: center; justify-content: flex-start; font-size: .78rem; }
+              .user-badge { min-width: 0; max-width: 25vw; min-height: 36px; display: flex; align-items: center; flex: 0 1 auto; margin-right: auto; padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; }
+              .header-action, .btn-logout { min-width: 0; min-height: 38px; height: 38px; flex: 0 0 auto; padding: 0 9px; font-size: .76rem; white-space: nowrap; }
+            main { width: 100%; padding: 26px 16px 104px; gap: 20px; }
+            .lobby-hero h1 { font-size: clamp(1.65rem, 7vw, 2.1rem); line-height: 1.2; }
+            .lobby-hero p { font-size: .94rem; }
+            .section-header { width: 100%; flex-direction: column; align-items: stretch; gap: 12px; }
+            .section-actions { width: 100%; display: flex; flex-wrap: nowrap; justify-content: stretch; gap: 8px; }
+            .room-search { flex: 1 1 auto; width: auto; min-width: 0; min-height: 44px; padding: 8px 13px; font-size: 1rem; }
+            .btn-refresh { flex: 0 0 auto; min-height: 44px; padding: 0 14px; font-size: .88rem; }
+            .rooms-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+            .room-card { min-height: 132px; padding: 18px; }
+            .panel-card { padding: 18px; }
+            .input-box { width: 100%; min-width: 0; min-height: 48px; font-size: 1rem; }
+            .btn-action { min-height: 48px; font-size: .95rem; }
+            .create-room-fab { right: max(18px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); width: 60px; height: 60px; }
+            .modal-backdrop { padding: 14px; }
+            .modal-card { width: 100%; max-height: calc(100dvh - 28px); overflow-y: auto; }
+        }
+          @media (max-width: 380px) {
+              header { padding-left: 10px; padding-right: 10px; }
+              .user-nav { gap: 4px; }
+              .user-badge { max-width: 22vw; padding-left: 6px; padding-right: 6px; font-size: .7rem; }
+              .header-action, .btn-logout { height: 36px; min-height: 36px; padding: 0 7px; font-size: .68rem; }
+          }
+        /* Keep the lobby identity and actions together on one mobile header row. */
+        @media (max-width: 640px) {
+            header { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; min-height: 48px; height: 48px; align-items: center; gap: 5px; padding: 4px 8px; overflow: hidden; }
+            .brand { width: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .68rem; letter-spacing: 0; white-space: nowrap; }
+            .brand::before { width: 6px; height: 6px; margin-right: 5px; }
+            .user-nav { width: auto; min-width: 0; flex: none; flex-wrap: nowrap; justify-content: flex-end; gap: 4px; font-size: .65rem; }
+            .user-badge { min-width: 0; max-width: 52px; min-height: 31px; flex: 0 1 auto; margin-right: 0; padding: 3px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .65rem; }
+            .header-action, .btn-logout { min-width: 0; min-height: 31px; height: 31px; flex: 0 0 auto; padding: 0 6px; font-size: .64rem; white-space: nowrap; }
+        }
+        @media (max-width: 380px) {
+            header { grid-template-columns: minmax(0, 1fr) auto; gap: 3px; padding-left: 5px; padding-right: 5px; }
+            .brand { font-size: .59rem; }
+            .brand::before { width: 5px; height: 5px; margin-right: 4px; }
+            .user-nav { gap: 3px; font-size: .62rem; }
+            .user-badge { max-width: 44px; min-height: 30px; padding: 3px 4px; font-size: .62rem; }
+            .header-action, .btn-logout { min-height: 30px; height: 30px; padding: 0 4px; font-size: .6rem; }
+        }
+        .language-toggle { flex: 0 0 auto; min-width: 36px; min-height: 30px; padding: 3px 7px; border: 1px solid #335b64; border-radius: 9px; background: #142a36; color: #85e7d7; font: inherit; font-size: .72rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+        .language-toggle:focus-visible { outline: 2px solid #55d6c2; outline-offset: 2px; }
+        @media (max-width: 640px) {
+            .user-nav { gap: 3px; }
+            .language-toggle { min-width: 30px; min-height: 30px; padding: 2px 4px; font-size: .62rem; }
+            html:is([lang="en"],[lang="de"],[lang="ms"]) .user-nav .header-action, html:is([lang="en"],[lang="de"],[lang="ms"]) .user-nav .btn-logout { font-size: .6rem; padding: 0 4px; }
+            html:is([lang="en"],[lang="de"],[lang="ms"]) .brand { font-size: .65rem; }
+        }
+        @media (max-width: 380px) {
+            .user-nav .user-badge { max-width: 34px; padding-left: 3px; padding-right: 3px; }
+            html:is([lang="en"],[lang="de"],[lang="ms"]) .user-nav .header-action, html:is([lang="en"],[lang="de"],[lang="ms"]) .user-nav .btn-logout { font-size: .56rem; padding: 0 3px; }
+            .language-toggle { min-width: 28px; font-size: .59rem; }
+        }
+        body[data-lobby-view="welcome"] .lobby-hero,
+        body[data-lobby-view="welcome"] .section-header,
+        body[data-lobby-view="welcome"] #roomsGrid,
+        body[data-lobby-view="welcome"] #createRoomFab { display: none; }
+        body[data-lobby-view="lobby"] #welcomeLanding { display: none; }
+        body[data-lobby-view="welcome"] main { max-width: 1180px; justify-content: center; padding-top: 64px; padding-bottom: 64px; }
+        #welcomeLanding { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(320px,.85fr); gap: clamp(32px,6vw,88px); align-items: center; animation: welcome-enter .35s ease-out; }
+        .welcome-brand { min-width: 0; }
+        .welcome-wordmark { display: flex; align-items: center; gap: 10px; color: #55d6c2; font-weight: 850; font-size: 1.25rem; letter-spacing: .14em; }
+        .welcome-wordmark > span { width: 11px; height: 11px; border-radius: 50%; background: #55d6c2; box-shadow: 0 0 26px #55d6c275; }
+        .welcome-eyebrow { margin: 32px 0 12px; color: #8fa9b9; font-size: .8rem; letter-spacing: .08em; }
+        #welcomeTitle { color: #eef7fc; font-size: clamp(2rem,4.3vw,3.7rem); line-height: 1.18; letter-spacing: -.04em; margin: 0 0 22px; overflow-wrap: break-word; }
+        .welcome-description { color: #9bb1c5; font-size: 1rem; line-height: 1.85; max-width: 510px; }
+        .welcome-features { list-style: none; display: grid; gap: 16px; margin: 30px 0 0; padding: 0; }
+        .welcome-features li { display: flex; align-items: center; gap: 12px; color: #c8dae7; font-size: .85rem; line-height: 1.5; }
+        .welcome-feature-icon { flex: 0 0 32px; height: 32px; display: grid; place-items: center; border: 1px solid #284b51; border-radius: 10px; color: #70d8c8; background: #14302e50; font-size: .65rem; font-variant-numeric: tabular-nums; }
+        .welcome-card { position: relative; min-width: 0; padding: 30px; border: 1px solid #2b4056; border-radius: 22px; background: linear-gradient(145deg,#152237e8,#0e1829ef); box-shadow: 0 24px 80px #0005; backdrop-filter: blur(16px); overflow: hidden; }
+        .welcome-card-accent { position: absolute; height: 2px; inset: 0 24px auto; background: linear-gradient(90deg,transparent,#55d6c2,transparent); }
+        .welcome-card h2 { color: #edf6ff; font-size: 1.35rem; margin: 0 0 8px; }
+        .welcome-card-description { color: #92aabd; font-size: .85rem; line-height: 1.6; margin-bottom: 24px; }
+        #welcomeAuthForm { display: grid; gap: 10px; }
+        #welcomeAuthForm label { color: #b2c5d6; font-size: .78rem; }
+        #welcomeAuthForm input { width: 100%; min-width: 0; min-height: 48px; padding: 12px 14px; border: 1px solid #2b3d55; border-radius: 12px; background: #0a1423; color: #eef7ff; font: inherit; font-size: .85rem; }
+        #welcomeAuthForm input:focus-visible, #welcomeLanding button:focus-visible { outline: 2px solid #55d6c2; outline-offset: 3px; }
+        #welcomeLanding button { min-height: 46px; width: 100%; padding: 10px 12px; border-radius: 12px; font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; white-space: normal; }
+        .welcome-login { margin-top: 8px; background: #55d6c2; color: #05211d; border: 1px solid #55d6c2; }
+        .welcome-signup { background: #20374a; color: #dbf4f0; border: 1px solid #365c64; }
+        #welcomeLanding button:disabled { opacity: .6; cursor: wait; }
+        #welcomeAuthMessage { margin: 0; min-height: 1.25em; line-height: 1.6; }
+        .welcome-shortcuts { border-top: 1px solid #2b3d55; margin-top: 18px; padding-top: 18px; display: grid; gap: 8px; }
+        .welcome-shortcuts p { text-align: center; color: #829bae; font-size: .78rem; margin-bottom: 4px; }
+        .welcome-shortcuts button { border: 1px solid #2c4057; background: #101e30; color: #c2d8e8; }
+        @keyframes welcome-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { #welcomeLanding { animation: none; } }
+        @media (max-width: 768px) {
+            body[data-lobby-view="welcome"] main { padding: 28px 18px 36px; }
+            #welcomeLanding { grid-template-columns: minmax(0,1fr); gap: 28px; max-width: 560px; margin: 0 auto; width: 100%; }
+            #welcomeTitle { font-size: clamp(2rem,7vw,3rem); }
+            .welcome-eyebrow { margin-top: 22px; }
+            .welcome-features { gap: 12px; margin-top: 22px; }
+            .welcome-card { padding: 24px; }
+        }
+        @media (max-width: 380px) { body[data-lobby-view="welcome"] main { padding-left: 12px; padding-right: 12px; } .welcome-card { padding: 20px; } }
+        select.language-toggle { width: 54px; min-width: 54px; max-width: 54px; padding-left: 4px; padding-right: 1px; color-scheme: dark; }
+        select.language-toggle option { background: #142a36; color: #e5f8f5; }
+        html[lang="de"] button, html[lang="de"] .welcome-card, html[lang="de"] .modal-card { overflow-wrap: anywhere; }
+        @media (max-width: 640px) {
+            .user-nav select.language-toggle { width: 46px; min-width: 46px; max-width: 46px; }
+            html[lang="de"] .user-nav { gap: 3px; }
+            html[lang="de"] .user-nav .header-action, html[lang="de"] .user-nav .btn-logout { padding: 0 3px; font-size: .56rem; }
+        }
+    </style>
+    <link rel="stylesheet" href="/static/themes.css?v=20261116-v31">
+<link rel="stylesheet" href="/static/ui-refinement-v46.css?v=47">
+<style>
+/* LiveCast v52: independently drawn continuous ribbons. Decoration only. */
+.welcome-neon-tracks{display:none;position:fixed;inset:52px 0 0;pointer-events:none;z-index:0;overflow:hidden;contain:paint;mask-image:linear-gradient(90deg,#0004,#0009 40%,#000 70%);-webkit-mask-image:linear-gradient(90deg,#0004,#0009 40%,#000 70%)}
+body[data-lobby-view="welcome"] .welcome-neon-tracks{display:block}
+.welcome-neon-tracks svg{display:block;width:100%;height:100%}
+.welcome-neon-tracks .halo{filter:blur(16px);opacity:.58}
+.welcome-neon-tracks .flow{stroke-dasharray:270 1730;animation:lc52-flow 22s linear infinite}
+.welcome-neon-tracks .reverse{animation-duration:29s;animation-direction:reverse}
+@keyframes lc52-flow{from{stroke-dashoffset:2000}to{stroke-dashoffset:0}}
+#welcomeLanding .welcome-brand,#welcomeLanding .welcome-card{position:relative;z-index:2}
+body[data-lobby-view="welcome"] #welcomeLanding .welcome-card{background:rgba(15,21,32,.90);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+@media(max-width:768px){.welcome-neon-tracks{inset:48px 0 0;mask-image:linear-gradient(90deg,#0001,#0006 65%,#000b);-webkit-mask-image:linear-gradient(90deg,#0001,#0006 65%,#000b)}.welcome-neon-tracks svg{position:absolute;width:960px;max-width:none;height:100%;right:-145px}body[data-lobby-view="welcome"] #welcomeLanding .welcome-card{background:rgba(15,21,32,.96)}}
+@media(prefers-reduced-motion:reduce){.welcome-neon-tracks .flow{animation:none}}
+</style>
+
+<style>
+/* v53: lobby-only presentation; existing auth and room operations retained. */
+body[data-lobby-view="lobby"] main{max-width:1320px;padding-top:36px;padding-bottom:110px;gap:28px}
+body[data-lobby-view="lobby"] .lobby-hero{position:relative;isolation:isolate;overflow:hidden;min-height:198px;justify-content:center;padding:38px 42px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(115deg,var(--panel,#122032) 0%,var(--bg,#0b0f19) 80%)}
+body[data-lobby-view="lobby"] .lobby-hero:before{content:"";position:absolute;z-index:-1;width:340px;height:220px;right:40px;top:-105px;border:28px solid var(--accent);border-radius:95px;transform:rotate(-32deg);opacity:.22;box-shadow:0 0 45px color-mix(in srgb,var(--accent) 24%,transparent)}
+body[data-lobby-view="lobby"] .lobby-hero:after{content:"";position:absolute;z-index:-1;width:260px;height:160px;right:-20px;bottom:-110px;border:2px solid var(--accent);border-radius:65px;transform:rotate(-32deg);opacity:.45}
+body[data-lobby-view="lobby"] .lobby-hero h1{font-size:clamp(1.8rem,3vw,2.4rem)!important}
+body[data-lobby-view="lobby"] .lobby-hero p{max-width:72%;margin:0}
+#roomsGrid .rooms-state.lobby-empty{min-height:360px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;padding:38px 24px;border:1px solid var(--line);background:linear-gradient(155deg,color-mix(in srgb,var(--accent) 6%,var(--panel,#122032)),var(--bg,#0b0f19));border-radius:22px}
+.lobby-empty-art{width:158px;height:112px;flex:none;color:var(--accent);overflow:visible}
+.lobby-empty-copy{margin:0;max-width:480px;line-height:1.8;color:var(--muted);text-wrap:pretty}
+.lobby-empty-action{min-height:46px;padding:11px 23px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-contrast,#06201e);font:inherit;font-weight:700;cursor:pointer}
+.lobby-empty-action:hover{filter:brightness(1.08)}
+.lobby-empty-action:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+@media(max-width:640px){body[data-lobby-view="lobby"] main{padding:22px 16px 104px;gap:22px}body[data-lobby-view="lobby"] .lobby-hero{min-height:174px;padding:28px 24px;border-radius:16px}body[data-lobby-view="lobby"] .lobby-hero p{max-width:100%}body[data-lobby-view="lobby"] .lobby-hero:before{right:-140px;opacity:.12}#roomsGrid .rooms-state.lobby-empty{min-height:320px;padding:32px 22px;border-radius:16px}.lobby-empty-copy{font-size:.9rem}.lobby-empty-art{width:134px;height:96px}}
+</style>
+
+<style>
+/* v55: decorative lobby spheres, no event handlers or application state. */
+body{isolation:isolate}
+.lobby-orbs{display:none;position:fixed;inset:66px 0 0;z-index:0;overflow:hidden;pointer-events:none;contain:paint}
+body[data-lobby-view="lobby"]:not([data-account-page="password"]) .lobby-orbs{display:block}
+body[data-lobby-view="lobby"] main{position:relative;z-index:1;background:transparent!important}
+body[data-lobby-view="lobby"]>header{position:relative;z-index:2}
+.lobby-orb{position:absolute;border-radius:50%;border:1px solid #b7efff24;box-shadow:inset 0 10px 24px #c9f4ff18,inset -22px -25px 50px #050e2b55,0 24px 70px #03081b44;opacity:.62;animation:lc55-drift 26s ease-in-out infinite alternate}
+.lobby-orb:after{content:"";position:absolute;inset:8%;border-radius:50%;border-top:2px solid #d6f6ff38;transform:rotate(-30deg)}
+.lobby-orb.one{width:340px;height:340px;left:-125px;top:31%;background:radial-gradient(circle at 28% 25%,#73b8c977,#266a8a88 38%,#153e6777 70%,#0a1e3c99)}
+.lobby-orb.two{width:420px;height:420px;right:-150px;top:7%;background:radial-gradient(circle at 29% 24%,#a6bcf066,#526ba977 38%,#283d7266 70%,#17244c99);animation-duration:33s;animation-delay:-12s}
+.lobby-orb.three{width:450px;height:450px;left:48%;bottom:-270px;background:radial-gradient(circle at 30% 22%,#79cec866,#286a8077 42%,#213d6e66 75%,#13244599);animation-duration:37s;animation-delay:-18s}
+@keyframes lc55-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(24px,-35px,0)}}
+/* The empty-state alone is translucent; room cards keep their original legibility. */
+body[data-lobby-view="lobby"] #roomsGrid .rooms-state.lobby-empty{background:color-mix(in srgb,var(--ui-surface,#141f2e) 77%,transparent);backdrop-filter:blur(18px) saturate(115%);-webkit-backdrop-filter:blur(18px) saturate(115%);box-shadow:inset 0 1px 0 #ffffff08,0 18px 55px #00000012}
+body[data-lobby-view="lobby"] .lobby-hero:before{opacity:.10;box-shadow:none}
+body[data-lobby-view="lobby"] .lobby-hero:after{opacity:.18}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body[data-lobby-view="lobby"] #roomsGrid .rooms-state.lobby-empty{background:var(--ui-surface,#141f2e)}}
+@media(max-width:640px){.lobby-orbs{inset:48px 0 0}.lobby-orb{animation:none;opacity:.42}.lobby-orb.one{width:230px;height:230px;left:-135px;top:35%}.lobby-orb.two{width:270px;height:270px;right:-170px;top:3%}.lobby-orb.three{display:none}body[data-lobby-view="lobby"] #roomsGrid .rooms-state.lobby-empty{background:color-mix(in srgb,var(--ui-surface,#141f2e) 88%,transparent);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.lobby-orb{animation:none}}
+</style>
+
+<style>
+/* v56: visible ribbon drift and sphere movement; decoration only. */
+.welcome-neon-tracks svg{animation:lc56-ribbon-drift 14s ease-in-out infinite alternate;transform-origin:78% 70%;will-change:transform}
+.welcome-neon-tracks .flow{animation-duration:13s;stroke-width:8;stroke-opacity:.75}
+.welcome-neon-tracks .flow.reverse{animation-duration:18s}
+@keyframes lc56-ribbon-drift{0%{transform:translate3d(-12px,12px,0) scale(1.015)}50%{transform:translate3d(10px,-8px,0) scale(1.025)}100%{transform:translate3d(25px,-23px,0) scale(1.015)}}
+.lobby-orb{will-change:transform;animation-name:lc56-orb-a;animation-duration:17s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+.lobby-orb.two{animation-name:lc56-orb-b;animation-duration:22s;animation-delay:-8s}
+.lobby-orb.three{animation-name:lc56-orb-c;animation-duration:25s;animation-delay:-14s}
+@keyframes lc56-orb-a{from{transform:translate3d(-16px,30px,0) scale(.97)}to{transform:translate3d(65px,-65px,0) scale(1.04)}}
+@keyframes lc56-orb-b{from{transform:translate3d(20px,-30px,0) scale(1.02)}to{transform:translate3d(-65px,65px,0) scale(.96)}}
+@keyframes lc56-orb-c{from{transform:translate3d(-50px,25px,0) scale(.98)}to{transform:translate3d(55px,-65px,0) scale(1.04)}}
+@media(max-width:640px){
+ .welcome-neon-tracks svg{animation-name:lc56-mobile-ribbon;animation-duration:17s}
+ .lobby-orb{animation-name:lc56-mobile-orb;animation-duration:14s}
+ .lobby-orb.two{animation-name:lc56-mobile-orb;animation-direction:alternate-reverse;animation-duration:19s;animation-delay:-7s}
+ @keyframes lc56-mobile-orb{from{transform:translate3d(0,15px,0)}to{transform:translate3d(25px,-30px,0)}}
+ @keyframes lc56-mobile-ribbon{from{transform:translate3d(0,10px,0)}to{transform:translate3d(-14px,-16px,0)}}
+}
+@media(prefers-reduced-motion:reduce){.welcome-neon-tracks svg,.welcome-neon-tracks .flow,.lobby-orb{animation:none!important;will-change:auto}}
+</style>
+
+<style>
+/* v57: fixed track geometry; ribbon segments travel along the paths. */
+.welcome-neon-tracks svg{animation:none!important;transform:none!important;will-change:auto}
+.welcome-neon-tracks use:not(.flow){stroke-dasharray:1400 600;animation:lc57-path-flow 19s linear infinite;animation-delay:-5s}
+.welcome-neon-tracks use[href="#lc52-main"]:not(.flow){animation-duration:19s;animation-delay:-5s}
+.welcome-neon-tracks use[href="#lc52-fine"]:not(.flow){stroke-dasharray:1000 1000;animation-duration:24s;animation-delay:-11s}
+.welcome-neon-tracks use[href="#lc52-warm"]:not(.flow){stroke-dasharray:1250 750;animation-duration:22s;animation-delay:-13s;animation-direction:reverse}
+.welcome-neon-tracks use[href="#lc52-edge"]:not(.flow){stroke-dasharray:900 1100;animation-duration:26s;animation-delay:-17s;animation-direction:reverse}
+.welcome-neon-tracks use[href="#lc52-violet"]:not(.flow){stroke-dasharray:1450 550;animation-duration:25s;animation-delay:-9s;animation-direction:reverse}
+/* Hide the previous thin highlight: the full-width ribbons now provide motion. */
+.welcome-neon-tracks .flow{display:none;animation:none}
+@keyframes lc57-path-flow{from{stroke-dashoffset:2000}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.welcome-neon-tracks use:not(.flow){animation:none;stroke-dasharray:none}}
+</style>
+</head>
+<body data-lobby-view="welcome">
+    <script>
+        // Pick the initial view synchronously before any page content is painted.
+        // This only chooses a public layout; API authentication remains authoritative.
+        (() => {
+            let returning = false;
+            try { returning = sessionStorage.getItem("livecast_guest_browse") === "1"; } catch (_) {}
+            try {
+                const saved = JSON.parse(localStorage.getItem("livecast_user") || "null");
+                returning = returning || (typeof saved?.token === "string" && saved.token.length > 0);
+            } catch (_) {}
+            document.body.dataset.lobbyView = returning ? "lobby" : "welcome";
+        })();
+    </script>
+
+    <header>
+        <div class="brand">LIVECAST 控制大廳</div>
+        <div class="user-nav">
+            <select class="language-toggle" data-lang-select aria-label="選擇介面語言"><option value="zh-TW">中文</option><option value="en">EN</option><option value="de">DE</option><option value="ms">MS</option></select>
+            <div id="userBadge" class="user-badge">訪客</div>
+            <button class="header-action" type="button" onclick="openJoinRoomModal()">房號加入</button>
+            <button class="header-action auth-open-btn" id="authOpenBtn" type="button" onclick="openAuthModal()">登入／註冊</button>
+            <button class="btn-logout" id="btnLogout" style="display: none;" onclick="handleLogout()">登出</button>
+        </div>
+    </header>
+
+    <div class="welcome-neon-tracks" aria-hidden="true"><svg viewBox="0 0 1600 900" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false"><defs><linearGradient id="lc52-mint" x1="0" y1="850" x2="1200" y2="150" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#bbf776"/><stop offset="0.5" stop-color="#5ce1b8"/><stop offset="1.0" stop-color="#38bdf8"/></linearGradient><linearGradient id="lc52-sun" x1="1340" y1="880" x2="1580" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#fb7185"/><stop offset="0.5" stop-color="#ffac56"/><stop offset="1.0" stop-color="#ffe875"/></linearGradient><linearGradient id="lc52-purple" x1="1450" y1="900" x2="1600" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0.0" stop-color="#a78bfa"/><stop offset="1.0" stop-color="#f0abfc"/></linearGradient><path id="lc52-main" pathLength="2000" d="M -90 824 H 863 C 1050 824 1195 700 1195 508 V 205"/><path id="lc52-fine" pathLength="2000" d="M -90 781 H 852 C 1020 781 1150 674 1150 505 V 128"/><path id="lc52-warm" pathLength="2000" d="M 1345 990 V 369 C 1345 185 1486 76 1690 76"/><path id="lc52-edge" pathLength="2000" d="M 1304 990 V 371 C 1304 168 1465 33 1690 33"/><path id="lc52-violet" pathLength="2000" d="M 1450 990 V 418 C 1450 274 1555 205 1680 205"/></defs><g stroke-linecap="round"><use href="#lc52-main" class="halo" stroke="url(#lc52-mint)" stroke-width="54"/><use href="#lc52-main" stroke="url(#lc52-mint)" stroke-width="34"/><use href="#lc52-fine" stroke="url(#lc52-mint)" stroke-width="3"/><use href="#lc52-warm" class="halo" stroke="url(#lc52-sun)" stroke-width="50"/><use href="#lc52-warm" stroke="url(#lc52-sun)" stroke-width="30"/><use href="#lc52-edge" stroke="url(#lc52-sun)" stroke-width="2"/><use href="#lc52-violet" class="halo" stroke="url(#lc52-purple)" stroke-width="42"/><use href="#lc52-violet" stroke="url(#lc52-purple)" stroke-width="22"/><use href="#lc52-main" class="flow " stroke="#edffe7" stroke-opacity=".65" stroke-width="4"/><use href="#lc52-fine" class="flow reverse" stroke="#edffe7" stroke-opacity=".65" stroke-width="4"/><use href="#lc52-warm" class="flow reverse" stroke="#edffe7" stroke-opacity=".65" stroke-width="4"/></g></svg></div>
+    <div class="lobby-orbs" aria-hidden="true"><span class="lobby-orb one"></span><span class="lobby-orb two"></span><span class="lobby-orb three"></span></div>
+    <main>
+        <section id="welcomeLanding" aria-labelledby="welcomeTitle">
+            
+            <div class="welcome-brand">
+                <div class="welcome-wordmark"><span aria-hidden="true"></span>LIVECAST</div>
+                <p class="welcome-eyebrow">即時相聚，自在開播</p>
+                <h1 id="welcomeTitle">讓每一次連線，<br>都成為相聚。</h1>
+                <p class="welcome-description">分享你的視角，聽見彼此的聲音。從一場直播開始，讓對話即時發生。</p>
+                <ul class="welcome-features" aria-label="平台特色">
+                    <li><span class="welcome-feature-icon" aria-hidden="true">01</span><span>WebRTC 低延遲多人視訊</span></li>
+                    <li><span class="welcome-feature-icon" aria-hidden="true">02</span><span>即時語音字幕與防碰撞彈幕</span></li>
+                    <li><span class="welcome-feature-icon" aria-hidden="true">03</span><span>YouTube 混音與動態禮物特效</span></li>
+                </ul>
+            </div>
+            <section class="welcome-card" aria-labelledby="welcomeAuthTitle">
+                <div class="welcome-card-accent" aria-hidden="true"></div>
+                <h2 id="welcomeAuthTitle">歡迎來到 LiveCast</h2>
+                <p class="welcome-card-description">登入，開啟你的即時舞台。</p>
+                <form id="welcomeAuthForm" novalidate onsubmit="event.preventDefault(); submitWelcomeAuth('login')">
+                    <label for="welcomeUsername">帳號</label>
+                    <input id="welcomeUsername" type="text" autocomplete="username" placeholder="帳號（2–24 字元）" required>
+                    <label for="welcomePassword">密碼</label>
+                    <input id="welcomePassword" type="password" autocomplete="current-password" placeholder="密碼（至少 8 字元）" required>
+                    <button type="submit" class="welcome-login">登入</button>
+                    <button type="button" class="welcome-signup" onclick="submitWelcomeAuth('signup')">建立新帳號</button>
+                    <p id="welcomeAuthMessage" class="modal-message" role="status" aria-live="polite"></p>
+                </form>
+                <div class="welcome-shortcuts">
+                    <p>先看看，也很好。</p>
+                    <button type="button" onclick="browseLobbyAsGuest()">以訪客身分瀏覽大廳</button>
+                    <button type="button" onclick="openJoinRoomModal()">輸入房號直接觀看</button>
+                </div>
+            </section>
+        </section>
+        <section class="lobby-hero" aria-labelledby="lobbyTitle">
+            <h1 id="lobbyTitle" tabindex="-1" data-i18n-ignore="true">直播大廳</h1>
+            <p>選擇在線直播，或使用右上角房號加入。登入後可參與互動；想開播時按右下角的＋。</p>
+        </section>
+
+        <!-- 進行中的頻道清單 -->
+        <div class="section-header">
+            <span>在線頻道列表</span>
+            <div class="section-actions">
+                <input class="room-search" id="roomSearch" type="search" placeholder="搜尋頻道或主講人" oninput="filterVisibleRooms()" aria-label="搜尋頻道">
+                <button class="btn-refresh" onclick="fetchRooms()">重新整理</button>
+            </div>
+        </div>
+
+        <div id="roomsGrid" class="rooms-grid"></div>
+    </main>
+
+    <button class="create-room-fab" id="createRoomFab" type="button" aria-label="建立實況頻道" aria-expanded="false" onclick="toggleCreateRoomModal()">+</button>
+
+    <div class="modal-backdrop" id="joinRoomModal" role="dialog" aria-modal="true" aria-labelledby="joinRoomTitle" onclick="if(event.target===this) closeJoinRoomModal()">
+        <section class="modal-card">
+            <div class="modal-head"><div><h2 id="joinRoomTitle">使用房號加入</h2><p class="modal-subtitle">輸入主播分享的 6 位房號，直接前往直播間。</p></div><button class="modal-close" aria-label="關閉" onclick="closeJoinRoomModal()">×</button></div>
+            <div class="modal-form">
+                <input type="text" id="joinRoomIdInput" class="input-box" maxlength="6" inputmode="text" autocomplete="off" placeholder="例如：2018fc" aria-label="直播房號" onkeydown="if(event.key==='Enter') joinRoomById()">
+                <button class="btn-action" type="button" onclick="joinRoomById()">加入頻道</button>
+            </div>
+            <p class="modal-message" id="joinRoomMessage" role="status" aria-live="polite"></p>
+        </section>
+    </div>
+
+    <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" onclick="if(event.target===this) closeAuthModal()">
+        <section class="modal-card">
+            <div class="modal-head"><div><h2 id="authTitle">登入或建立帳號</h2><p class="modal-subtitle">登入後可傳送訊息、互動，或開啟自己的直播。</p></div><button class="modal-close" aria-label="關閉" onclick="closeAuthModal()">×</button></div>
+            <div class="modal-form">
+                <input type="text" id="loginUsername" class="input-box" autocomplete="username" placeholder="帳號（2–24 字元）" onkeydown="if(event.key==='Enter') handleLogin()">
+                <input type="password" id="loginPassword" class="input-box" autocomplete="current-password" placeholder="密碼（至少 8 字元）" onkeydown="if(event.key==='Enter') handleLogin()">
+                <div class="form-row"><button class="btn-action" type="button" onclick="handleLogin()">登入</button><button class="btn-action secondary" type="button" onclick="handleSignup()">建立帳號</button></div>
+            </div>
+            <p class="modal-message" id="authMessage" role="status" aria-live="polite"></p>
+        </section>
+    </div>
+
+    <div class="modal-backdrop" id="createRoomModal" role="dialog" aria-modal="true" aria-labelledby="createRoomTitle" onclick="if(event.target===this) closeCreateRoomModal()">
+        <section class="modal-card">
+            <div class="modal-head"><div><h2 id="createRoomTitle">建立實況頻道</h2><p class="modal-subtitle">設定頻道名稱後即可開播。</p></div><button class="modal-close" aria-label="關閉" onclick="closeCreateRoomModal()">×</button></div>
+            <div id="createHostActions" class="modal-form" hidden>
+                <input type="text" id="roomTitleInput" class="input-box" placeholder="頻道標題（可留空，使用你的名稱）" onkeydown="if(event.key==='Enter') handleCreateRoom()">
+                <button class="btn-action" type="button" onclick="handleCreateRoom()">建立並進入直播間</button>
+            </div>
+            <div id="createGuestActions" class="modal-guest-actions" hidden><span>登入或註冊後即可建立直播頻道。</span><button class="modal-link" type="button" onclick="openAuthModal()">前往登入／註冊 →</button></div>
+            <p class="modal-message" id="createRoomMessage" role="status" aria-live="polite"></p>
+        </section>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let authChecked = false;
+        let roomNoMatch = null;
+
+        function guestBrowseEnabled() {
+            try { return sessionStorage.getItem("livecast_guest_browse") === "1"; } catch (_) { return false; }
+        }
+        function updateLobbyView() {
+            if (!authChecked) return;
+            document.body.dataset.lobbyView = currentUser || guestBrowseEnabled() ? "lobby" : "welcome";
+        }
+        function browseLobbyAsGuest() {
+            try { sessionStorage.setItem("livecast_guest_browse", "1"); } catch (_) {}
+            document.body.dataset.lobbyView = "lobby";
+            document.getElementById("lobbyTitle").focus();
+            fetchRooms();
+        }
+        async function submitWelcomeAuth(kind) {
+            const buttons = [...document.querySelectorAll("#welcomeAuthForm button")];
+            if (buttons.some(button => button.disabled)) return;
+            buttons.forEach(button => button.disabled = true);
+            try { await (kind === "signup" ? handleSignup("welcome") : handleLogin("welcome")); }
+            finally { buttons.forEach(button => button.disabled = false); }
+            if (currentUser) { document.getElementById("welcomePassword").value = ""; document.getElementById("lobbyTitle").focus(); }
+        }
+        async function checkAuth() {
+            currentUser = null;
+            const rawUser = localStorage.getItem("livecast_user");
+            if (rawUser) {
+                try {
+                    const saved = JSON.parse(rawUser);
+                    if (saved.token) {
+                        const res = await fetch("/api/me", { headers: { Authorization: `Bearer ${saved.token}` } });
+                        if (res.ok) currentUser = { ...(await res.json()), token: saved.token };
+                    }
+                } catch (err) {
+                    console.error("驗證登入狀態失敗", err);
+                }
+            }
+            if (!currentUser) localStorage.removeItem("livecast_user");
+            document.getElementById("authOpenBtn").style.display = currentUser ? "none" : "inline-flex";
+            document.getElementById("btnLogout").style.display = currentUser ? "block" : "none";
+            document.getElementById("userBadge").dataset.i18nIgnore = currentUser ? "true" : "false";
+            document.getElementById("userBadge").innerText = currentUser ? currentUser.username : "訪客";
+            document.getElementById("createHostActions").hidden = !currentUser;
+            document.getElementById("createGuestActions").hidden = Boolean(currentUser);
+            if (currentUser) closeAuthModal();
+            authChecked = true;
+            updateLobbyView();
+            if (window.LiveCastTheme) await window.LiveCastTheme.setUser(currentUser);
+            await fetchRooms();
+        }
+
+        function openJoinRoomModal() {
+            const message = document.getElementById("joinRoomMessage");
+            message.textContent = "";
+            message.classList.remove("error");
+            document.getElementById("joinRoomModal").classList.add("active");
+            setTimeout(() => document.getElementById("joinRoomIdInput").focus(), 0);
+        }
+
+        function closeJoinRoomModal() { document.getElementById("joinRoomModal").classList.remove("active"); }
+
+        function openAuthModal() {
+            closeCreateRoomModal();
+            document.getElementById("authMessage").textContent = "";
+            document.getElementById("authModal").classList.add("active");
+            setTimeout(() => document.getElementById("loginUsername").focus(), 0);
+        }
+
+        function closeAuthModal() { document.getElementById("authModal").classList.remove("active"); }
+
+        function toggleCreateRoomModal() {
+            const modal = document.getElementById("createRoomModal");
+            const fab = document.getElementById("createRoomFab");
+            const open = !modal.classList.contains("active");
+            modal.classList.toggle("active", open);
+            fab.classList.toggle("open", open);
+            fab.setAttribute("aria-expanded", String(open));
+            const message = document.getElementById("createRoomMessage");
+            message.textContent = "";
+            message.classList.remove("error");
+            if (open) setTimeout(() => (currentUser ? document.getElementById("roomTitleInput") : document.getElementById("createGuestActions").querySelector("button")).focus(), 0);
+        }
+
+        function closeCreateRoomModal() {
+            document.getElementById("createRoomModal").classList.remove("active");
+            const fab = document.getElementById("createRoomFab");
+            fab.classList.remove("open");
+            fab.setAttribute("aria-expanded", "false");
+        }
+
+        document.addEventListener("keydown", event => {
+            if (event.key !== "Escape") return;
+            if (document.getElementById("createRoomModal").classList.contains("active")) closeCreateRoomModal();
+            else if (document.getElementById("authModal").classList.contains("active")) closeAuthModal();
+            else if (document.getElementById("joinRoomModal").classList.contains("active")) closeJoinRoomModal();
+        });
+
+        async function handleLogin(source = "modal") {
+            const username = document.getElementById(source === "welcome" ? "welcomeUsername" : "loginUsername").value.trim();
+            const password = document.getElementById(source === "welcome" ? "welcomePassword" : "loginPassword").value;
+            if (!username || !password) {
+                showAuthMessage("請輸入帳號和密碼。", true, source);
+                return;
+            }
+            try {
+                const res = await fetch("/api/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "登入失敗");
+                localStorage.setItem("livecast_user", JSON.stringify(data));
+                await checkAuth();
+            } catch (err) {
+                showAuthMessage(err.message || "登入連線失敗。", true, source);
+            }
+        }
+
+        async function handleSignup(source = "modal") {
+            const username = document.getElementById(source === "welcome" ? "welcomeUsername" : "loginUsername").value.trim();
+            const password = document.getElementById(source === "welcome" ? "welcomePassword" : "loginPassword").value;
+            if (username.length < 2 || username.length > 24 || password.length < 8) {
+                showAuthMessage("帳號請輸入 2–24 字元，密碼至少 8 個字元。", true, source);
+                return;
+            }
+            try {
+                const res = await fetch("/api/signup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password, theme: window.LiveCastTheme?.current || "aurora" })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "建立帳號失敗");
+                localStorage.setItem("livecast_user", JSON.stringify(data));
+                await checkAuth();
+            } catch (err) {
+                showAuthMessage(err.message || "建立帳號失敗。", true, source);
+            }
+        }
+
+        function showAuthMessage(message, isError = false, source = "modal") {
+            const el = document.getElementById(source === "welcome" ? "welcomeAuthMessage" : "authMessage");
+            el.textContent = message;
+            el.classList.toggle("error", isError);
+        }
+
+        async function handleLogout() {
+            try { sessionStorage.removeItem("livecast_guest_browse"); } catch (_) {}
+            if (currentUser && currentUser.token) {
+                try {
+                    await fetch("/api/logout", { method: "POST", headers: { Authorization: `Bearer ${currentUser.token}` } });
+                } catch {}
+            }
+            localStorage.removeItem("livecast_user");
+            currentUser = null;
+            if (window.LiveCastTheme) await window.LiveCastTheme.setUser(null);
+            location.reload();
+        }
+
+        let creatingRoom = false;
+        async function handleCreateRoom() {
+            if (creatingRoom) return;
+            if (!currentUser) { openAuthModal(); return; }
+            creatingRoom = true;
+            let navigating = false;
+            const createButtons = [...document.querySelectorAll("#createHostActions button")];
+            createButtons.forEach(button => button.disabled = true);
+            const status = document.getElementById("createRoomMessage");
+            status.textContent = "";
+            status.classList.remove("error");
+            const title = document.getElementById("roomTitleInput").value.trim();
+            try {
+                const res = await fetch("/api/rooms/create", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentUser.token}` },
+                    body: JSON.stringify({
+                        title: title || `${currentUser.username} 的實況頻道`,
+                        host_username: currentUser.username
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || "建立頻道失敗");
+                navigating = true;
+                window.location.href = `/room?room_id=${data.room_id}`;
+            } catch (err) {
+                const message = document.getElementById("createRoomMessage");
+                message.textContent = err.message || "建立頻道失敗。";
+                message.classList.add("error");
+            } finally {
+                if (!navigating) {
+                    creatingRoom = false;
+                    createButtons.forEach(button => button.disabled = false);
+                }
+            }
+        }
+
+        async function joinRoomById() {
+            const input = document.getElementById("joinRoomIdInput");
+            const message = document.getElementById("joinRoomMessage");
+            const roomId = input.value.trim();
+            message.textContent = "";
+            message.classList.remove("error");
+            if (!/^[a-fA-F0-9]{6}$/.test(roomId)) { message.textContent = "請輸入 6 位數房號。"; message.classList.add("error"); return; }
+            try {
+                const response = await fetch("/api/rooms", { cache: "no-store" });
+                if (!response.ok) throw new Error("目前無法取得頻道清單，請稍後再試。");
+                const rooms = await response.json();
+                if (!rooms.some(room => room.room_id.toLowerCase() === roomId.toLowerCase())) throw new Error("找不到這個正在直播的房間，請確認房號或請主播重新開播。");
+                window.location.href = `/room?room_id=${encodeURIComponent(roomId)}`;
+            } catch (error) { message.textContent = error.message || "加入頻道失敗。"; message.classList.add("error"); }
+        }
+
+        let roomsFetchVersion = 0;
+        async function fetchRooms() {
+            const requestVersion = ++roomsFetchVersion;
+            const grid = document.getElementById("roomsGrid");
+            grid.innerHTML = `<div class="rooms-state">正在載入頻道…</div>`;
+            try {
+                const res = await fetch("/api/rooms", { cache: "no-store" });
+                if (!res.ok) throw new Error("頻道清單暫時無法載入");
+                const rooms = await res.json();
+                if (requestVersion !== roomsFetchVersion) return;
+                grid.innerHTML = "";
+
+                if (rooms.length === 0) {
+                    grid.innerHTML = `<div class="rooms-state lobby-empty"><svg class="lobby-empty-art" viewBox="0 0 160 112" fill="none" aria-hidden="true" focusable="false"><rect x="16" y="18" width="128" height="80" rx="18" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-opacity=".25"/><rect x="34" y="34" width="92" height="48" rx="10" stroke="currentColor" stroke-width="2"/><path d="M72 46L92 58L72 70Z" fill="currentColor"/><path d="M58 104H102M80 98V104" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="133" cy="20" r="10" fill="currentColor" fill-opacity=".17"/><circle cx="133" cy="20" r="4" fill="currentColor"/><path d="M7 52H0M15 9L10 4M151 58H159" stroke="currentColor" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/></svg><p class="lobby-empty-copy">目前沒有正在直播的頻道，稍後再來看看。</p><button type="button" class="lobby-empty-action" onclick="toggleCreateRoomModal()">建立實況頻道</button></div>`;
+                    return;
+                }
+
+                rooms.forEach(r => {
+                    const card = document.createElement("div");
+                    card.className = "room-card";
+                    card.tabIndex = 0;
+                    card.setAttribute("role", "link");
+                    card.setAttribute("aria-label", `加入頻道：${r.title}`);
+                    card.onclick = () => {
+                        window.location.href = `/room?room_id=${r.room_id}`;
+                    };
+                    card.onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); card.click(); } };
+                    const top = document.createElement("div"); top.className = "card-header";
+                    const title = document.createElement("span"); title.className = "room-title"; title.textContent = r.title;
+                    const live = document.createElement("span"); live.className = "live-tag"; live.textContent = "LIVE";
+                    top.append(title, live);
+                    const footer = document.createElement("div"); footer.className = "card-footer";
+                    const host = document.createElement("span"); host.textContent = `主講：${r.host_username}`;
+                    const count = document.createElement("span"); count.textContent = `成員：${r.user_count}`;
+                    footer.append(host, count);
+                    card.append(top, footer);
+                    grid.appendChild(card);
+                });
+                filterVisibleRooms();
+            } catch (err) {
+                if (requestVersion !== roomsFetchVersion) return;
+                console.error("載入頻道清單失敗", err);
+                grid.innerHTML = `<div class="rooms-state error">頻道清單載入失敗，請稍後重新整理。</div>`;
+            }
+        }
+
+        function filterVisibleRooms() {
+            const query = (document.getElementById("roomSearch")?.value || "").trim().toLocaleLowerCase();
+            const grid = document.getElementById("roomsGrid");
+            const cards = Array.from(grid.querySelectorAll(".room-card"));
+            let visible = 0;
+            cards.forEach(card => {
+                const matches = card.textContent.toLocaleLowerCase().includes(query);
+                card.style.display = matches ? "" : "none";
+                if (matches) visible++;
+            });
+            if (cards.length && !visible) {
+                if (!roomNoMatch) {
+                    roomNoMatch = document.createElement("div");
+                    roomNoMatch.className = "rooms-state";
+                    roomNoMatch.textContent = "找不到符合的頻道，試試其他關鍵字。";
+                }
+                grid.appendChild(roomNoMatch);
+            } else if (roomNoMatch && roomNoMatch.parentNode) {
+                roomNoMatch.remove();
+            }
+        }
+
+        updateLobbyView();
+        window.addEventListener("DOMContentLoaded", checkAuth, { once: true });
+    </script>
+<script src="/static/change-password-v38.js?v=42"></script>
+<script src="/static/lobby-settings-v54.js?v=54"></script>
+</body>
+</html>

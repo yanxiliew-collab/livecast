@@ -1,0 +1,285 @@
+/* static/gift-effects-v2.css — Minimalist High-Craft Gift UI & Stage */
+
+.gift-menu-overlay {
+    background: rgba(15, 16, 20, 0.96) !important;
+    backdrop-filter: blur(10px) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 0 !important;
+    padding: 16px !important;
+}
+
+.gift-menu-title {
+    margin: 0 0 12px !important;
+    color: #f4f4f5 !important;
+    font-size: 0.88rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.02em !important;
+}
+
+.gift-menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px !important;
+}
+
+.gift-choice {
+    min-height: 86px !important;
+    padding: 10px 8px !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 8px !important;
+    background: #18191e !important;
+    color: #f4f4f5 !important;
+    box-shadow: none !important;
+    transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.gift-choice:hover {
+    background: #202229 !important;
+    border-color: #6366f1 !important;
+    transform: translateY(-1px);
+}
+
+.gift-choice:active {
+    transform: scale(0.98);
+}
+
+.gift-choice strong {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #f4f4f5;
+}
+
+.gift-choice small {
+    color: #71717a !important;
+    font-size: 0.68rem !important;
+}
+
+.gift-preview {
+    width: 34px;
+    height: 34px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #a5b4fc;
+}
+
+.gift-preview svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* 直播畫面禮物舞台 (Stage Overlay) */
+.lc-gift-stage {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 32;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 16px 16px 22px;
+}
+
+/* 頂部低調膠囊橫幅 (Linear / Discord Notification Style) */
+.lc-gift-banner {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: rgba(18, 19, 24, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    color: #f4f4f5;
+    font-size: 0.78rem;
+    font-weight: 500;
+    white-space: nowrap;
+    max-width: calc(100% - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    animation: lc-banner-in-out 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.lc-gift-badge {
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(99, 102, 241, 0.2);
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    color: #a5b4fc;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.lc-gift-sender {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.lc-gift-name {
+    color: #a5b4fc;
+    font-weight: 600;
+}
+
+/* 舞台中央偏下主視覺容器 */
+.lc-gift-art {
+    width: min(240px, 56vw);
+    height: min(170px, 34vh);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+    animation: lc-art-lifecycle 3.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.lc-gift-art svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45));
+}
+
+/* 細緻元件動畫 */
+.lc-spin-slow {
+    transform-origin: 100px 76px;
+    animation: lc-rotate 9s linear infinite;
+}
+
+.lc-counter-spin {
+    animation: lc-rotate-rev 9s linear infinite;
+}
+
+.lc-car-glide {
+    animation: lc-car-pass 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lc-float-rise {
+    animation: lc-balloon-rise 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lc-pulse-soft {
+    animation: lc-pulse 1.6s ease-in-out infinite alternate;
+}
+
+.lc-rose-bloom {
+    transform-origin: 100px 95px;
+    animation: lc-bloom 2.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes lc-banner-in-out {
+    0% { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+    12% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    86% { opacity: 1; transform: translateX(-50%) translateY(0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
+}
+
+@keyframes lc-art-lifecycle {
+    0% { opacity: 0; transform: translateY(14px) scale(0.94); }
+    15% { opacity: 1; transform: translateY(0) scale(1); }
+    85% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+@keyframes lc-rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes lc-rotate-rev {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
+}
+
+@keyframes lc-car-pass {
+    0% { transform: translateX(48px) scale(0.92); opacity: 0; }
+    20% { transform: translateX(0) scale(1); opacity: 1; }
+    80% { transform: translateX(-6px) scale(1); opacity: 1; }
+    100% { transform: translateX(-54px) scale(0.96); opacity: 0; }
+}
+
+@keyframes lc-balloon-rise {
+    0% { transform: translateY(24px) scale(0.92); }
+    50% { transform: translateY(-6px) scale(1); }
+    100% { transform: translateY(-18px) scale(1.02); }
+}
+
+@keyframes lc-pulse {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+}
+
+@keyframes lc-bloom {
+    0% { transform: scale(0.72); }
+    45% { transform: scale(1.04); }
+    100% { transform: scale(1); }
+}
+
+@media (max-width: 640px) {
+    .lc-gift-stage {
+        padding: 10px 10px 12px;
+    }
+    .lc-gift-art {
+        width: min(176px, 48vw);
+        height: min(124px, 26vh);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lc-spin-slow, .lc-counter-spin, .lc-car-glide, .lc-float-rise, .lc-pulse-soft, .lc-rose-bloom {
+        animation: none !important;
+    }
+}
+/* Approved premium illustration direction, v30. */
+.gift-menu-overlay { background: rgba(18,21,31,.97) !important; border-radius: 18px !important; border: 1px solid #d9be8f33 !important; }
+.gift-choice { border-radius: 14px !important; background: #1b2030 !important; border-color: #d9be8f25 !important; }
+.gift-choice:hover { background: #282b3a !important; border-color: #e3c59c88 !important; }
+.gift-preview { width: 100% !important; height: 82px !important; background: transparent !important; }
+.gift-preview img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 7px #0005); }
+.lc-gift-art { position: absolute; left: 12px; bottom: 64px; width: min(360px,65%); height: min(300px,55%); overflow: visible; }
+.lc-gift-art .lc-render { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 18px #0006); }
+.lc-gift-banner { top: auto; bottom: 15px; left: 16px; transform: none; max-width: calc(100% - 32px); background: #171c2bea; border: 1px solid #dfc19455; border-radius: 30px; box-shadow: 0 6px 20px #0003; animation: lc-premium-banner 3.4s ease both; }
+.lc-gift-badge { background: none; border: none; color: #ecd1a7; }
+.lc-gift-name { color: #f3dbb6; }
+.lc-gift-sender { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+.lc-render-wheel { animation: lc-wheel-sway 3.4s ease-in-out both; }
+.lc-render-car { animation: lc-car-arrive 3.4s cubic-bezier(.2,.7,.2,1) both; }
+.lc-render-villa { animation: lc-villa-reveal 3.4s ease both; }
+.lc-render-stars { animation: lc-star-float 3.4s ease-in-out both; }
+.lc-render-balloon { animation: lc-balloon-float 3.4s ease-in-out both; }
+.lc-render-rose { animation: lc-rose-open 3.4s ease both; transform-origin: 50% 75%; }
+@keyframes lc-premium-banner { 0%,100%{opacity:0;translate:0 8px} 12%,85%{opacity:1;translate:0 0} }
+@keyframes lc-wheel-sway { 0%{transform:scale(.8) rotate(-4deg)} 30%{transform:scale(1) rotate(1deg)} 80%{transform:scale(1.02) rotate(-1deg)} 100%{transform:scale(.95)} }
+@keyframes lc-car-arrive { 0%{transform:translateX(65px) scale(.85)} 25%,75%{transform:translateX(0) scale(1)} 100%{transform:translateX(-70px) scale(.96)} }
+@keyframes lc-villa-reveal { 0%{transform:translateY(30px) scale(.8)} 30%,80%{transform:translateY(0) scale(1)} 100%{transform:translateY(8px) scale(.98)} }
+@keyframes lc-star-float { 0%{transform:scale(.75)} 30%{transform:scale(1.04)} 70%{transform:translateY(-8px) scale(1)} 100%{transform:translateY(-14px) scale(.95)} }
+@keyframes lc-balloon-float { 0%{transform:translateY(40px) rotate(-4deg)} 45%{transform:translateY(0) rotate(2deg)} 100%{transform:translateY(-20px) rotate(-2deg)} }
+@keyframes lc-rose-open { 0%{transform:scale(.6) rotate(-8deg)} 35%{transform:scale(1.04) rotate(2deg)} 75%{transform:scale(1) rotate(0)} 100%{transform:scale(.96)} }
+@media(max-width:640px) { .gift-preview {height:64px !important} .lc-gift-art{width:62%;height:46%;bottom:60px} .lc-gift-banner{font-size:.72rem;gap:5px;padding:6px 9px} }
+@media(prefers-reduced-motion:reduce){ .lc-render,.lc-gift-art,.lc-gift-banner{animation:none !important;opacity:1;transform:none} }
+
+.lc-gift-art,.lc-gift-banner{animation-duration:var(--gift-duration,3.45s)}
+.lc-real-wheel{width:100%;height:100%;overflow:visible}
+.lc-wheel-rotor{transform-origin:120px 105px;animation:lc-wheel-turn 6s linear infinite}
+.lc-cabin-upright{transform-origin:0 0;animation:lc-cabin-counter 6s linear infinite}
+@keyframes lc-wheel-turn{to{transform:rotate(360deg)}}
+@keyframes lc-cabin-counter{to{transform:rotate(-360deg)}}
+.lc-gift-art[hidden]{display:none!important}
+.lc-petal-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.lc-petal-fall{position:absolute;left:var(--x);top:-35px;width:var(--size);height:var(--size);opacity:0;animation:lc-petal-drop var(--speed) var(--delay) linear forwards}
+.lc-rose-petal{display:block;width:100%;height:135%;background:radial-gradient(ellipse at 25% 20%,#ffc0c6 0%,#e85773 24%,#ae1136 64%,#5b0921 100%);border-radius:75% 15% 65% 35%;box-shadow:inset 1px 1px 2px #ffd3d566,0 2px 3px #0003;animation:lc-petal-flutter 1.2s ease-in-out infinite alternate;transform:rotate(var(--turn))}
+@keyframes lc-petal-drop{0%{opacity:0;translate:0 0}8%,85%{opacity:.9}100%{opacity:0;translate:var(--drift) 80vh}}
+@keyframes lc-petal-flutter{0%{transform:rotate(var(--turn)) rotateY(-45deg)}100%{transform:rotate(calc(var(--turn) + 75deg)) rotateY(50deg)}}
+@media(prefers-reduced-motion:reduce){.lc-wheel-rotor,.lc-cabin-upright,.lc-petal-fall,.lc-rose-petal{animation:none!important}.lc-petal-fall{opacity:.65;top:35%}}

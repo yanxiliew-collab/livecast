@@ -15,7 +15,10 @@ livecast/
 ├── .gitignore               # Git 忽略清單（排除 venv、livecast.db 與 .env）
 ├── .env.example             # 選用環境變數範本（TURN 伺服器設定）
 ├── README.md                # 專案說明與團隊協作規範
+├── YANXI_EDIT_LOG.md        # 程式碼修改紀錄（edit by yanxi 新增：修改前後內容、原因與影響範圍）
 └── static/                  # 前端靜態資源（JS / CSS / 禮物 WebP 動畫圖檔）
+    ├── interactive-effects.js   # AR 互動特效引擎：灌酒／捏捏頭／臉部塗鴉／Emoji 攻擊（edit by yanxi 新增）
+    ├── interactive-effects.css  # AR 互動特效選單、工具列與按住回饋樣式（edit by yanxi 新增）
     ├── art-v30/             # 禮物動畫 WebP 圖檔（v30）
     └── art-v31/             # 禮物動畫 WebP 圖檔（v31）
 ```
@@ -64,12 +67,17 @@ uvicorn main:app --reload --port 8000
 
 `static/` 目錄中保留了部分歷史迭代檔案，開發前請確認只修改目前頁面實際載入的現行版本：
 
+<!-- edit by yanxi - 修改：「直播間（index.html）」列加入 static/interactive-effects.js、static/interactive-effects.css（已確認 index.html 以 <script>／<link> 實際載入）；原始列內容保留於表格下方註解 -->
+
 | 頁面 / 用途 | 現行載入檔案（請修改這些） |
 | :--- | :--- |
 | **共用（大廳 + 直播間）** | `static/i18n.js`、`static/themes.js`、`static/themes.css`、`static/ui-refinement-v46.css` |
-| **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/art-v30/*`、`static/art-v31/*` |
+| **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/interactive-effects.js`、`static/interactive-effects.css`、`static/art-v30/*`、`static/art-v31/*` <!-- edit by yanxi - 修改：加入 interactive-effects.js／.css --> |
 | **直播大廳（`lobby.html`）** | `static/change-password-v38.js`、`static/lobby-settings-v54.js` |
-| **直播間 AR 互動特效（v57，edit by yanxi 新增）** | `static/interactive-effects.js`、`static/interactive-effects.css` |
+
+<!-- edit by yanxi - 原始內容（修改前，保留備查）：
+| **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/art-v30/*`、`static/art-v31/*` |
+-->
 
 <!-- edit by yanxi - 新增：AR 互動特效模組說明 -->
 > **AR 互動特效（v57）**：灌酒／捏捏頭／臉部塗鴉／Emoji 攻擊。觀眾端事件經 WebSocket `interactive_effect` 送到伺服器驗證後只轉給主播，主播端在既有 `drawCameraFrame`（`independent-media-v43.js`）內合成到 `localOutputCanvas`，再經 WebRTC 送給所有觀眾。修改紀錄見 `YANXI_EDIT_LOG.md`。
@@ -88,4 +96,29 @@ uvicorn main:app --reload --port 8000
    - `feat/gift`：新增或調整禮物特效（修改 `static/gift-effects-v2.*`、`index.html`）
    - `feat/ui`：前端介面與主題調整（修改 `lobby.html`、`static/themes.*`、`static/ui-refinement-v46.css`）
    - `feat/backend`：後端 API 與 WebSocket 訊令邏輯（修改 `main.py`）
+   - `feat/ar-interactive-effects`：AR 互動特效開發分支，負責灌酒、捏捏頭、臉部塗鴉及 Emoji 攻擊（修改 `static/interactive-effects.*`、`static/independent-media-v43.js`、`static/i18n.js`、`index.html`、`main.py`）<!-- edit by yanxi - 新增 -->
 3. **避免 Merge Conflict**：`index.html` 與 `lobby.html` 檔案較大，同時開發前請先與組員協調各自修改的區塊或優先將新邏輯抽離至 `static/` 獨立 JS/CSS 檔案。
+4. **先在獨立分支測試，經 Pull Request 審查後才能合併**：新功能必須先在自己的功能分支完成開發與測試，再建立指向 `main` 的 Pull Request（可先開 Draft PR），經審查通過後才能合併到 `main`；不可直接在 `main` 上開發，也不可合併未經審查的分支。<!-- edit by yanxi - 新增 -->
+
+---
+
+<!-- edit by yanxi - 新增：程式碼修改紀錄規範 -->
+## 程式碼修改紀錄規範（edit by yanxi）
+
+本專案以「保留原始程式碼的可追溯性」為最高原則，所有開發請遵守：
+
+1. **標記**：所有本次新增、修改的程式碼都必須標示 `edit by yanxi`（新增：`edit by yanxi - 新增：功能名稱`；修改：`edit by yanxi - 原始程式碼（修改前，保留備查）` 加上 `edit by yanxi - 修改後的程式碼`）。
+2. **修改舊程式碼**：必須保留原始版本作為註解，並清楚標示修改後的版本。
+3. **停用或移除舊功能**：不可以直接刪除原始程式碼，必須將其註解化（標示 `edit by yanxi - 原功能停用／刪除`）並說明停用原因，確認舊程式碼不會再執行。
+4. **不支援註解的檔案**：JSON 等不支援註解的檔案，不可為了標記而破壞格式，必須在 `YANXI_EDIT_LOG.md` 保留修改前後內容。
+5. **修改紀錄**：每次開發都必須更新 `YANXI_EDIT_LOG.md`，每一項修改都要記錄：修改檔案、修改類型（新增／修改／停用）、原始內容、新內容、修改原因及影響範圍。
+
+註解格式請依檔案類型選擇，避免語法錯誤或巢狀註解：
+
+| 檔案類型 | 註解格式 |
+| :--- | :--- |
+| JavaScript | `//` 或 `/* */` |
+| CSS | `/* */` |
+| HTML／Markdown | `<!-- -->` |
+| Python | `#` |
+| SQL | `--` |

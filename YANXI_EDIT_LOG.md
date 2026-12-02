@@ -34,12 +34,19 @@
 | 25 | `main.py` | 新增 | 861–865 | 連線結束（含網路中斷）時代送 end 給主播 |
 | 26 | `static/i18n.js` | 新增 | 804–860 | 新介面文字：英文／德文／馬來文 |
 | 27 | `static/i18n.js` | 新增 | 894–895 | 聊天室提示模板「使用互動 [特效名稱]」 |
-| 28 | `README.md` | 新增 | 72–75 | 現行檔案對照表加入新模組與說明 |
+| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、70–83、99–101、103–126 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
 | 29 | `YANXI_EDIT_LOG.md` | 新增（新檔案） | 全檔 | 本修改紀錄 |
 
-**停用的既有功能：無。** 本次沒有停用或移除任何既有函式、事件監聽器、UI、CSS 或功能邏輯；被修改的 5 行既有程式碼（#4、#6、#12、#17、#22）原文皆以註解保留在修改處正上方。
+**停用的既有功能：無。** 本次沒有停用或移除任何既有函式、事件監聽器、UI、CSS 或功能邏輯；被修改的 6 行既有內容（#4、#6、#12、#17、#22 的程式碼，以及 #28 的 README 表格列）原文皆以註解保留在修改處附近。
 
-**檢閱 `main.py` diff 的注意事項：** 原始 `main.py`（第 224–243 行，`invalidate_user_sessions` 到 `change_password`）本來就含有 20 個 `\r\r\n`（雙 CR）行尾，Git 因此把它判定為非文字檔。本次已確認這 20 行的位元組與原檔完全相同（未改動）。請用 `git diff --text main.py` 檢視差異（結果為 247 行新增、1 行修改）。
+**提交紀錄（分支 `feat/ar-interactive-effects`）：**
+
+| Commit | 內容 |
+|---|---|
+| `17c31ee` | AR 互動特效主要實作（#1–#27、#29），以及 README 初版說明 |
+| 本次 README 整理 commit | 依專案維護規範更新 README（#28）並同步本紀錄 |
+
+**檢閱 `main.py` diff 的注意事項：** 原始 `main.py`（第 224–243 行，`invalidate_user_sessions` 到 `change_password`）本來就含有 20 個 `\r\r\n`（雙 CR）行尾，Git 因此把它判定為非文字檔。本次已確認這 20 行的位元組與原檔完全相同（未改動）。請用 `git diff --text main.py` 檢視差異（結果為 247 行新增、1 行修改）。本紀錄的 `main.py` 行號依 Git／grep 計算（只以 `\n` 換行）；VS Code 等會把單獨的 `\r` 也當成換行的編輯器，在第 224 行之後顯示的行號會多 20 行。
 
 ---
 
@@ -424,17 +431,28 @@ if p_type not in {
 | 修改原因 | 伺服器產生的聊天提示 `使用互動 [灌酒]` 需可翻譯。 |
 | 影響範圍 | 新增一條模板，放在既有模板之後，不影響既有比對。 |
 
-## 28. `README.md` — 現行檔案對照表（新增）
+## 28. `README.md` — 專案維護文件更新（新增＋修改）
 
 | 項目 | 內容 |
 |---|---|
-| 標記 | 表格列內文字 `edit by yanxi 新增`＋`<!-- edit by yanxi - 新增：AR 互動特效模組說明 -->` |
-| 修改檔案 | `README.md`（第 72–75 行） |
-| 修改類型 | 新增 |
-| 原始內容 | （無；既有表格列未改動） |
-| 新內容 | 新增一列「直播間 AR 互動特效（v57）」→ `static/interactive-effects.js`、`static/interactive-effects.css`，以及一段資料流說明 |
-| 修改原因 | README 要求團隊只修改「現行載入檔案」；新模組需列入。 |
-| 影響範圍 | 文件。 |
+| 標記 | 專案結構各行行尾 `（edit by yanxi 新增）`；`<!-- edit by yanxi - 修改：… -->`、`<!-- edit by yanxi - 原始內容（修改前，保留備查）：… -->`、清單項目行尾 `<!-- edit by yanxi - 新增 -->`、`<!-- edit by yanxi - 新增：程式碼修改紀錄規範 -->` |
+| 修改檔案 | `README.md` |
+| 修改類型 | 新增（專案結構 3 行、Branch 規範 2 項、修改紀錄規範一節、AR 特效說明）＋修改（「直播間（`index.html`）」表格列，原始列以 HTML 註解保留於表格下方第 78–80 行） |
+| 原始內容 | 見下方 |
+| 新內容 | ① 第 18–21 行：專案結構加入 `YANXI_EDIT_LOG.md`、`static/interactive-effects.js`、`static/interactive-effects.css` ② 第 70–80 行：「直播間（`index.html`）」列加入 `static/interactive-effects.js`、`static/interactive-effects.css`（已確認 `index.html` 以 `<link>`／`<script>` 實際載入，且不在註解內）③ 第 82–83 行：AR 互動特效資料流說明 ④ 第 99 行：Branch 清單新增 `feat/ar-interactive-effects` ⑤ 第 101 行：新增規範 4「先在獨立分支測試，經 Pull Request 審查後才能合併」⑥ 第 103–126 行：新增「程式碼修改紀錄規範（edit by yanxi）」章節（5 條規則＋註解格式表） |
+| 修改原因 | 依專案維護規範：README 需反映實際載入的現行檔案、新的功能分支、PR 審查流程與 `edit by yanxi` 修改紀錄規則。 |
+| 影響範圍 | 文件。原有章節、規範 1–3 與其他表格列未改動。 |
+
+原始內容（「直播間（`index.html`）」列，修改前）：
+```markdown
+| **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/art-v30/*`、`static/art-v31/*` |
+```
+新內容：
+```markdown
+| **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/interactive-effects.js`、`static/interactive-effects.css`、`static/art-v30/*`、`static/art-v31/*` |
+```
+
+> 備註：commit `17c31ee` 曾在表格最後另外新增一列「直播間 AR 互動特效（v57，edit by yanxi 新增）」。這一列是本次開發自己新增、尚未合併的內容（不是原有程式碼）；本次依規範改為併入「直播間（`index.html`）」列，避免同一檔案在表格中重複出現。
 
 ---
 

@@ -16,6 +16,8 @@ import time
 import ipaddress
 import math
 import base64
+# edit by yanxi - 新增：互動特效 sessionId 格式驗證需要 re
+import re
 from contextlib import closing
 
 app = FastAPI(title="LiveCast API", version="1.3")
@@ -341,6 +343,162 @@ async def cleanup_room_connection(room_id, websocket, current_sender, auth_usern
         if stale_room:
             stale_room.is_active = False
 
+# ============================================================
+# edit by yanxi - 新增：互動式 AR 特效（灌酒／捏捏頭／臉部塗鴉／Emoji 攻擊）事件驗證
+# 白名單需與 static/interactive-effects.js 一致。伺服器只轉送重建後的乾淨封包給主播，
+# 主播把特效合成進 localOutputCanvas，再經由既有 WebRTC 傳給所有觀眾。
+# ============================================================
+INTERACTIVE_EFFECT_TYPES = {"pour", "headpat", "doodle", "emoji"}
+INTERACTIVE_PHASES = {"start", "update", "end"}
+INTERACTIVE_DOODLE_COLORS = {"red", "blue", "black", "pink"}
+INTERACTIVE_EMOJIS = {"tomato", "egg", "poop", "clown", "fish", "banana", "ice", "heart"}
+INTERACTIVE_EFFECT_LABELS = {"pour": "灌酒", "headpat": "捏捏頭", "doodle": "臉部塗鴉", "emoji": "Emoji 攻擊"}
+INTERACTIVE_ALLOWED_KEYS = {"type", "effectType", "phase", "sender", "sessionId", "seq",
+                            "normalizedX", "normalizedY", "timestamp", "params"}
+INTERACTIVE_MAX_PACKET_BYTES = 2048          # 封包大小上限（原始文字長度）
+INTERACTIVE_MAX_DOODLE_POINTS = 16           # 每個塗鴉 update 最多點數
+INTERACTIVE_MAX_ACTIVE_SESSIONS = 3          # 每條連線同時進行中的互動上限
+INTERACTIVE_SESSION_IDLE_SECONDS = 3.0       # 超過此時間沒有封包 → 伺服器代送 end（漏收 end 的保護）
+INTERACTIVE_SESSION_MAX_SECONDS = 25.0       # 單一互動 session 硬上限
+INTERACTIVE_RATE_PER_SECOND = 30.0           # 每條連線互動封包頻率（token bucket）
+INTERACTIVE_RATE_BURST = 45.0
+INTERACTIVE_START_RATE_PER_SECOND = 3.0      # 每條連線開始新互動的頻率
+INTERACTIVE_START_BURST = 6.0
+INTERACTIVE_NOTICE_INTERVAL_SECONDS = 8.0    # 聊天室互動提示的最短間隔（每人每種特效）
+INTERACTIVE_SESSION_ID_RE = re.compile(r"[A-Za-z0-9_-]{6,40}")
+
+
+class TokenBucket:
+    """edit by yanxi - 新增：簡單 token bucket 頻率限制"""
+
+    def __init__(self, rate: float, burst: float):
+        self.rate = rate
+        self.burst = burst
+        self.tokens = burst
+        self.updated = time.monotonic()
+
+    def take(self, now: Optional[float] = None, cost: float = 1.0) -> bool:
+        now = time.monotonic() if now is None else now
+        self.tokens = min(self.burst, self.tokens + max(0.0, now - self.updated) * self.rate)
+        self.updated = now
+        if self.tokens >= cost:
+            self.tokens -= cost
+            return True
+        return False
+
+
+class InteractiveConnectionState:
+    """edit by yanxi - 新增：每條 WebSocket 連線的互動特效狀態（頻率、進行中的 session、提示節流）"""
+
+    def __init__(self):
+        self.bucket = TokenBucket(INTERACTIVE_RATE_PER_SECOND, INTERACTIVE_RATE_BURST)
+        self.start_bucket = TokenBucket(INTERACTIVE_START_RATE_PER_SECOND, INTERACTIVE_START_BURST)
+        self.sessions: Dict[str, dict] = {}
+        self.last_notice: Dict[str, float] = {}
+        self.last_status = 0.0
+
+
+def _interactive_unit(value):
+    """edit by yanxi - 新增：正規化座標必須是 0～1 的有限數字（拒絕 bool／字串／NaN／Infinity）"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    if not math.isfinite(value) or value < 0.0 or value > 1.0:
+        return None
+    return round(value, 4)
+
+
+def sanitize_interactive_packet(packet: dict) -> Optional[dict]:
+    """edit by yanxi - 新增：嚴格白名單驗證，回傳只含允許欄位的重建封包；任何不合法即回傳 None"""
+    if set(packet.keys()) - INTERACTIVE_ALLOWED_KEYS:
+        return None
+    effect = packet.get("effectType")
+    phase = packet.get("phase")
+    session_id = packet.get("sessionId")
+    if effect not in INTERACTIVE_EFFECT_TYPES or phase not in INTERACTIVE_PHASES:
+        return None
+    if not isinstance(session_id, str) or not INTERACTIVE_SESSION_ID_RE.fullmatch(session_id):
+        return None
+    x = _interactive_unit(packet.get("normalizedX"))
+    y = _interactive_unit(packet.get("normalizedY"))
+    if x is None or y is None:
+        return None
+    timestamp = packet.get("timestamp")
+    if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)) or not math.isfinite(float(timestamp)):
+        return None
+    seq = packet.get("seq", 0)
+    if isinstance(seq, bool) or not isinstance(seq, int) or not 0 <= seq <= 10_000_000:
+        return None
+    params = packet.get("params", {})
+    if not isinstance(params, dict):
+        return None
+    allowed_params = {"cancel"}
+    clean_params = {}
+    if "cancel" in params:
+        if params["cancel"] is not True:
+            return None
+        clean_params["cancel"] = True
+    if effect == "doodle":
+        allowed_params |= {"color", "size", "points", "action"}
+        if "action" in params:
+            if params["action"] != "clear" or phase != "start":
+                return None
+            clean_params["action"] = "clear"
+        elif phase == "start":
+            color, size = params.get("color"), params.get("size")
+            if color not in INTERACTIVE_DOODLE_COLORS:
+                return None
+            if isinstance(size, bool) or not isinstance(size, (int, float)) or not math.isfinite(float(size)) or not 2 <= float(size) <= 16:
+                return None
+            clean_params["color"] = color
+            clean_params["size"] = round(float(size), 1)
+        elif phase == "update":
+            points = params.get("points")
+            if not isinstance(points, list) or len(points) > INTERACTIVE_MAX_DOODLE_POINTS:
+                return None
+            clean_points = []
+            for point in points:
+                if not isinstance(point, list) or len(point) != 2:
+                    return None
+                px, py = _interactive_unit(point[0]), _interactive_unit(point[1])
+                if px is None or py is None:
+                    return None
+                clean_points.append([px, py])
+            clean_params["points"] = clean_points
+    elif effect == "emoji":
+        allowed_params |= {"emoji"}
+        if phase == "start":
+            if params.get("emoji") not in INTERACTIVE_EMOJIS:
+                return None
+            clean_params["emoji"] = params["emoji"]
+    if set(params.keys()) - allowed_params:
+        return None
+    return {"type": "interactive_effect", "effectType": effect, "phase": phase, "sessionId": session_id,
+            "seq": seq, "normalizedX": x, "normalizedY": y, "timestamp": int(timestamp), "params": clean_params}
+
+
+async def expire_interactive_sessions(room_id: str, state: InteractiveConnectionState, sender: str,
+                                      now: Optional[float] = None, force: bool = False):
+    """edit by yanxi - 新增：逾時或斷線時，代替觀眾送出 end（cancel）給主播，避免特效永久持續"""
+    if not state.sessions:
+        return
+    now = time.monotonic() if now is None else now
+    room_meta = active_rooms.get(room_id)
+    host_name = room_meta.host_username if room_meta else ""
+    for session_id, info in list(state.sessions.items()):
+        if not (force or now - info["last"] > INTERACTIVE_SESSION_IDLE_SECONDS
+                or now - info["started"] > INTERACTIVE_SESSION_MAX_SECONDS):
+            continue
+        state.sessions.pop(session_id, None)
+        if host_name and sender and sender != host_name and manager.is_user_connected(room_id, host_name):
+            stamp = int(time.time() * 1000)
+            await manager.send_to_user(room_id, host_name, {
+                "type": "interactive_effect", "effectType": info["effect"], "phase": "end",
+                "sessionId": session_id, "seq": 0, "normalizedX": info["x"], "normalizedY": info["y"],
+                "timestamp": stamp, "params": {"cancel": True}, "sender": sender,
+                "receivedAt": stamp, "serverGenerated": True
+            })
+
 @app.websocket("/ws/{room_id}")
 async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Query("")):
     room = active_rooms.get(room_id)
@@ -356,21 +514,37 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
     await manager.connect(room_id, websocket)
     auth_username = sessions.get(token)
     current_sender = auth_username or f"訪客_{secrets.token_hex(2)}"
+    # edit by yanxi - 新增：此連線的互動特效狀態（頻率限制、進行中的 session）
+    ix_state = InteractiveConnectionState()
     try:
         while True:
             data = await websocket.receive_text()
+            # edit by yanxi - 新增：保留原始封包長度，供互動特效封包大小限制使用
+            raw_length = len(data)
             try:
                 packet = json.loads(data)
                 if not isinstance(packet, dict):
                     continue
                 p_type = packet.get("type")
+                # edit by yanxi - 原始程式碼（修改前，保留備查）
+                # if p_type not in {
+                #     "ping", "join", "close_room", "cohost_request", "cohost_response",
+                #     "cohost_hangup", "youtube_music", "chat", "caption", "caption_clear", "action_notice",
+                #     "webrtc_offer", "webrtc_answer", "webrtc_ice", "webrtc_ready",
+                #     "video_start", "video_stop", "stress_probe"
+                # }:
+                #     continue
+                # edit by yanxi - 修改後的程式碼：白名單加入 interactive_effect（其餘封包類型不變）
                 if p_type not in {
                     "ping", "join", "close_room", "cohost_request", "cohost_response",
                     "cohost_hangup", "youtube_music", "chat", "caption", "caption_clear", "action_notice",
                     "webrtc_offer", "webrtc_answer", "webrtc_ice", "webrtc_ready",
-                    "video_start", "video_stop", "stress_probe"
+                    "video_start", "video_stop", "stress_probe", "interactive_effect"  # edit by yanxi - 修改：新增 interactive_effect
                 }:
                     continue
+                # edit by yanxi - 新增：每個封包（含 ping 心跳）都檢查此連線是否有逾時的互動 session
+                if ix_state.sessions:
+                    await expire_interactive_sessions(room_id, ix_state, current_sender)
                 if p_type == "stress_probe":
                     peer = websocket.client
                     peer_host = peer.host if peer else ""
@@ -411,6 +585,73 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                     # room, but do not advertise media until the replacement starts it.
                     room_meta.publishers.remove(sender)
                     await manager.broadcast(room_id, json.dumps({"type": "video_stop", "sender": sender}), exclude=websocket)
+
+                # edit by yanxi - 新增：互動式 AR 特效事件（嚴格驗證後只轉送給主播）
+                if p_type == "interactive_effect":
+                    if not auth_username:
+                        await websocket.send_text(json.dumps({
+                            "type": "auth_required", "scope": "interactive", "authenticated": False,
+                            "message": "訪客只能觀看直播，請登入或註冊後再使用 AR 互動特效。"
+                        }))
+                        continue
+                    if raw_length > INTERACTIVE_MAX_PACKET_BYTES or not room_meta or not room_meta.is_active:
+                        continue
+                    host_name = room_meta.host_username
+                    if sender == host_name:
+                        continue  # 主播不能對自己送出互動
+                    clean = sanitize_interactive_packet(packet)
+                    if not clean:
+                        continue
+                    now_mono = time.monotonic()
+                    if not ix_state.bucket.take(now_mono):
+                        if now_mono - ix_state.last_status > 3:
+                            ix_state.last_status = now_mono
+                            await websocket.send_text(json.dumps({"type": "interactive_status", "status": "rate_limited",
+                                                                  "message": "互動太頻繁，請稍候再試。"}))
+                        continue
+                    host_streaming = host_name in room_meta.publishers and manager.is_user_connected(room_id, host_name)
+                    effect = clean["effectType"]
+                    phase = clean["phase"]
+                    session_id = clean["sessionId"]
+                    one_shot = effect == "doodle" and clean["params"].get("action") == "clear"
+                    if one_shot:
+                        if not ix_state.start_bucket.take(now_mono):
+                            continue
+                    elif phase == "start":
+                        if not host_streaming:
+                            if now_mono - ix_state.last_status > 2:
+                                ix_state.last_status = now_mono
+                                await websocket.send_text(json.dumps({"type": "interactive_status", "status": "host_not_streaming",
+                                                                      "message": "主播尚未開啟鏡頭，暫時無法使用 AR 互動特效。"}))
+                            continue
+                        if session_id in ix_state.sessions or len(ix_state.sessions) >= INTERACTIVE_MAX_ACTIVE_SESSIONS:
+                            continue
+                        if not ix_state.start_bucket.take(now_mono):
+                            continue
+                        ix_state.sessions[session_id] = {"effect": effect, "started": now_mono, "last": now_mono,
+                                                         "x": clean["normalizedX"], "y": clean["normalizedY"]}
+                    else:
+                        session_info = ix_state.sessions.get(session_id)
+                        if not session_info or session_info["effect"] != effect:
+                            continue  # update／end 必須對應到此連線已開始的同類型 session
+                        session_info["last"] = now_mono
+                        session_info["x"] = clean["normalizedX"]
+                        session_info["y"] = clean["normalizedY"]
+                        if phase == "end":
+                            ix_state.sessions.pop(session_id, None)
+                    if not host_streaming:
+                        continue
+                    clean["sender"] = sender
+                    clean["receivedAt"] = int(time.time() * 1000)
+                    await manager.send_to_user(room_id, host_name, clean)
+                    if (phase == "start" and not one_shot
+                            and now_mono - ix_state.last_notice.get(effect, 0.0) >= INTERACTIVE_NOTICE_INTERVAL_SECONDS):
+                        ix_state.last_notice[effect] = now_mono
+                        await manager.broadcast(room_id, json.dumps({
+                            "type": "interactive_notice", "sender": sender, "effectType": effect,
+                            "content": f"使用互動 [{INTERACTIVE_EFFECT_LABELS[effect]}]"
+                        }), exclude=None)
+                    continue
 
                 if p_type.startswith("webrtc_"):
                     target = packet.get("target")
@@ -617,4 +858,9 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
     except WebSocketDisconnect:
         pass
     finally:
+        # edit by yanxi - 新增：觀眾斷線（含網路中斷）時，代送 end 給主播，讓按住中的特效確實停止
+        try:
+            await expire_interactive_sessions(room_id, ix_state, current_sender, force=True)
+        except Exception:
+            pass
         await cleanup_room_connection(room_id, websocket, current_sender, auth_username)

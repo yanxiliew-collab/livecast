@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <script src="/static/i18n.js?v=20261117-v36"></script>
+    <!-- edit by yanxi - 原始程式碼（修改前，保留備查）：<script src="/static/i18n.js?v=20261117-v36"></script> -->
+    <!-- edit by yanxi - 修改後的程式碼：i18n.js 新增 AR 互動特效翻譯，更新快取版本號 -->
+    <script src="/static/i18n.js?v=57-1"></script>
     <script src="/static/themes.js?v=20261116-v32"></script>
     <title>LiveCast 控制台</title>
     <!-- MediaPipe Face Mesh CDN -->
@@ -849,6 +851,8 @@
         html:not([data-room-ready="true"]) .actions-bar > :not(.leave-btn) { display: none !important; }
     </style>
     <link rel="stylesheet" href="/static/gift-effects-v2.css?v=20261116-v32">
+    <!-- edit by yanxi - 新增：AR 互動特效樣式（選單、工具列、按住回饋） -->
+    <link rel="stylesheet" href="/static/interactive-effects.css?v=57-4">
     <link rel="stylesheet" href="/static/themes.css?v=20261116-v32">
 <style>.remote-audio-unlock[hidden]{display:none!important}</style>
 <style>#roomSubtitleOverlay{z-index:30;bottom:20px}</style>
@@ -912,6 +916,15 @@
                     <button class="gift-choice" data-gift="星光補給" onclick="sendActionNotice('星光補給')"><span class="gift-preview" aria-hidden="true"></span><strong>星光補給</strong><small>星軌禮盒・柔光漂浮</small></button>
                     <button class="gift-choice" data-gift="熱氣球" onclick="sendActionNotice('熱氣球')"><span class="gift-preview" aria-hidden="true"></span><strong>熱氣球</strong><small>暮色條紋・乘風升起</small></button>
                     <button class="gift-choice" data-gift="玫瑰花" onclick="sendActionNotice('玫瑰花')"><span class="gift-preview" aria-hidden="true"></span><strong>玫瑰花</strong><small>玫瑰綻放・花瓣輕落</small></button>
+                </div>
+                <!-- edit by yanxi - 新增：AR 互動特效（灌酒／捏捏頭／臉部塗鴉／Emoji 攻擊），沿用既有 gift-choice 樣式 -->
+                <h2 class="gift-menu-title lc-ix-menu-title">AR 互動特效</h2>
+                <p class="lc-ix-menu-hint">選擇後在主播畫面上按住、拖曳或點擊，特效會即時合成進直播畫面。</p>
+                <div class="gift-menu-grid lc-ix-grid">
+                    <button class="gift-choice lc-ix-choice" type="button" data-ix-effect="pour" aria-pressed="false"><span class="gift-preview lc-ix-preview" aria-hidden="true"></span><strong>🍾 灌酒</strong><small>按住倒酒・對準嘴巴冒泡</small></button>
+                    <button class="gift-choice lc-ix-choice" type="button" data-ix-effect="headpat" aria-pressed="false"><span class="gift-preview lc-ix-preview" aria-hidden="true"></span><strong>🖐️ 捏捏頭</strong><small>手掌摸頭・頭部果凍回彈</small></button>
+                    <button class="gift-choice lc-ix-choice" type="button" data-ix-effect="doodle" aria-pressed="false"><span class="gift-preview lc-ix-preview" aria-hidden="true"></span><strong>✍️ 臉部塗鴉</strong><small>畫在臉上・跟著臉部移動</small></button>
+                    <button class="gift-choice lc-ix-choice" type="button" data-ix-effect="emoji" aria-pressed="false"><span class="gift-preview lc-ix-preview" aria-hidden="true"></span><strong>🍅 Emoji 攻擊</strong><small>丟 Emoji・只有主播晃動</small></button>
                 </div>
             </div>
         </aside>
@@ -977,6 +990,8 @@
     </div>
 
     <script src="/static/gift-effects-v2.js?v=20261116-v32"></script>
+    <!-- edit by yanxi - 新增：AR 互動特效引擎（主播端合成 + 觀眾端 Pointer Events） -->
+    <script src="/static/interactive-effects.js?v=57-4"></script>
     <dialog id="leaveConfirmDialog" class="leave-confirm" aria-labelledby="leaveConfirmTitle" aria-describedby="leaveConfirmDescription">
         <div class="live-mark">LIVECAST · 直播控制</div>
         <h2 id="leaveConfirmTitle">要結束這場直播嗎？</h2>
@@ -1394,6 +1409,8 @@
             pendingActionPackets = [];
             giftMenuToggle.style.display = "none";
             giftMenuOverlay.classList.remove("open");
+            // edit by yanxi - 新增：登入失效時結束互動工具
+            window.LiveCastInteractive?.exitEffect();
             // Do not erase a newer login saved by a different tab while this socket connected.
             try {
                 const saved = JSON.parse(localStorage.getItem("livecast_user") || "null");
@@ -1448,6 +1465,8 @@
                 currentRoleText.innerText = "離線";
                 giftMenuToggle.style.display = "none";
                 giftMenuOverlay.classList.remove("open");
+                // edit by yanxi - 新增：連線中斷時立即終止觀眾端按住中的互動（主播端由 stopStreamLocally 清除特效狀態）
+                window.LiveCastInteractive?.onConnectionLost();
                 stopStreamLocally(); clearPeers();
                 clearInterval(latencyTimer);
                 statusDot.classList.remove("online");
@@ -1484,7 +1503,14 @@
                             triggerToast(packet.message || "目前帳號沒有這項操作權限。請確認主講人已核准連麥。");
                             return;
                         }
-                        if (["chat", "gift", "caption", "cohost", "session"].includes(packet.scope)) {
+                        // edit by yanxi - 原始程式碼（修改前，保留備查）
+                        // if (["chat", "gift", "caption", "cohost", "session"].includes(packet.scope)) {
+                        //     openAuthGate(packet.message);
+                        //     return;
+                        // }
+                        // edit by yanxi - 修改後的程式碼：AR 互動特效（scope: interactive）同樣引導訪客登入
+                        if (["chat", "gift", "caption", "cohost", "session", "interactive"].includes(packet.scope)) {
+                            if (packet.scope === "interactive") window.LiveCastInteractive?.exitEffect();
                             openAuthGate(packet.message);
                             return;
                         }
@@ -1529,6 +1555,8 @@
 							giftMenuToggle.style.display = roomAuthenticated ? "inline-flex" : "none";
 						}
 						updateBgmControls();
+						// edit by yanxi - 新增：角色確定後同步互動特效引擎（主播不使用觀眾端工具）
+						window.LiveCastInteractive?.onRoleAssigned(userRole);
 						roomReady = true;
                         document.documentElement.dataset.roomReady = "true";
 						flushPendingActions();
@@ -1640,6 +1668,8 @@
                         return;
                     }
                     if (packet.type === "video_stop") {
+                        // edit by yanxi - 新增：主播關閉鏡頭時，觀眾端結束互動工具，不留下任何互動狀態
+                        window.LiveCastInteractive?.onHostVideoStopped(packet.sender);
                         knownPublishers.delete(packet.sender); peerMediaStates.delete(packet.sender); closePeer(incomingPeers, packet.sender); updateRoomMediaStatus(); return;
                     }
                     if (packet.type === "youtube_music") {
@@ -1657,6 +1687,21 @@
                     }
                     if (packet.type === "caption_clear") {
                         clearSubtitle(packet.sender);
+                        return;
+                    }
+                    // edit by yanxi - 新增：AR 互動特效事件。主播端交給引擎合成進 localOutputCanvas（WebRTC 實際畫面）
+                    if (packet.type === "interactive_effect") {
+                        if (userRole === "host") window.LiveCastInteractive?.handleRemoteEvent(packet);
+                        return;
+                    }
+                    // edit by yanxi - 新增：伺服器產生的互動提示（聊天室）與互動狀態（提示訊息）
+                    if (packet.type === "interactive_notice") {
+                        if (typeof packet.content === "string") appendChat(packet.sender, packet.content, true);
+                        return;
+                    }
+                    if (packet.type === "interactive_status") {
+                        if (packet.status === "host_not_streaming") window.LiveCastInteractive?.exitEffect();
+                        if (typeof packet.message === "string") triggerToast(packet.message);
                         return;
                     }
                     if (packet.type === "action_notice") {
@@ -3440,7 +3485,29 @@
             }
             stopStreamLocally();
         });
+
+        // edit by yanxi - 新增：AR 互動特效引擎初始化（以依賴注入方式取得既有直播狀態，不複製攝影機／WebRTC 流程）
+        window.LiveCastInteractive?.init({
+            getSocket: () => socket,
+            getUserName: () => userName,
+            getRole: () => userRole,
+            getHostUsername: () => hostUsername,
+            isRoomReady: () => roomReady,
+            canInteract: message => canInteractInRoom(message),
+            getHostMedia: () => (hostUsername && remoteStreams[hostUsername]) || null,
+            getLocalVideo: () => localVideo,
+            getFaceResults: () => meshResults,
+            ensureFaceMesh: () => initFaceMesh(),
+            isHostStreaming: () => userRole === "host" && !!localVideo.srcObject?.getVideoTracks().some(track => track.readyState === "live"),
+            toast: text => triggerToast(text),
+            closeGiftMenu: () => giftMenuOverlay.classList.remove("open"),
+            giftMenu: giftMenuOverlay,
+            videoContainer: document.querySelector(".video-container"),
+            actionsBar: document.querySelector(".actions-bar")
+        });
     </script>
-<script src="/static/independent-media-v43.js?v=45"></script>
+<!-- edit by yanxi - 原始程式碼（修改前，保留備查）：<script src="/static/independent-media-v43.js?v=45"></script> -->
+<!-- edit by yanxi - 修改後的程式碼：更新快取版本號，確保瀏覽器載入含互動特效整合的新版本 -->
+<script src="/static/independent-media-v43.js?v=57-1"></script>
 </body>
 </html>

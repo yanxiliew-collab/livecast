@@ -31,6 +31,8 @@
   filteredCameraStream?.getTracks().forEach(t=>t.stop());filteredCameraStream=null;
   outboundMediaStream?.getVideoTracks().forEach(t=>outboundMediaStream.removeTrack(t));
   localCard.style.display='none';currentFilter='none';filterSelect.value='none';meshResults=null;isPredicting=false;
+  // edit by yanxi - 新增：主播關閉攝影機時，清除所有互動特效、追蹤與人體分割狀態（模型保留以便重新開鏡後再次使用）
+  window.LiveCastInteractive?.resetHost();
   rebuildScreenPeers();updateBgmControls();updateGridLayout();
  }
  toggleStream=async function(){
@@ -43,7 +45,24 @@
    if(epoch!==mediaEpoch||!allowed()){capture.getTracks().forEach(t=>t.stop());return;}
    localOutputCanvas.width=Math.min(localVideo.videoWidth||960,960);localOutputCanvas.height=Math.round(localOutputCanvas.width*(localVideo.videoHeight||540)/(localVideo.videoWidth||960));
    let last=0,detect=0;
-   drawCameraFrame=function draw(now){if(!cameraOn())return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24||localVideo.readyState<2)return;last=now;localCtx.drawImage(localVideo,0,0,localOutputCanvas.width,localOutputCanvas.height);if(currentFilter!=='none'&&faceMesh&&!isPredicting&&now-detect>80){isPredicting=true;detect=now;faceMesh.send({image:localVideo}).catch(()=>isPredicting=false);}if(currentFilter!=='none'&&meshResults?.multiFaceLandmarks)meshResults.multiFaceLandmarks.forEach(l=>applyCurrentFilter(localCtx,localOutputCanvas.width,localOutputCanvas.height,l));};
+   // edit by yanxi - 原始程式碼（修改前，保留備查）：Face Mesh 只在濾鏡不是 none 時執行
+   // drawCameraFrame=function draw(now){if(!cameraOn())return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24||localVideo.readyState<2)return;last=now;localCtx.drawImage(localVideo,0,0,localOutputCanvas.width,localOutputCanvas.height);if(currentFilter!=='none'&&faceMesh&&!isPredicting&&now-detect>80){isPredicting=true;detect=now;faceMesh.send({image:localVideo}).catch(()=>isPredicting=false);}if(currentFilter!=='none'&&meshResults?.multiFaceLandmarks)meshResults.multiFaceLandmarks.forEach(l=>applyCurrentFilter(localCtx,localOutputCanvas.width,localOutputCanvas.height,l));};
+   // edit by yanxi - 修改後的程式碼：
+   //   1) Face Mesh 依「濾鏡 或 互動特效需求」啟動（濾鏡為 none 時互動特效仍可追蹤臉部）；推論節流間隔由引擎依實測延遲調整。
+   //   2) 互動特效由 LiveCastInteractive.composeHostFrame 合成進 localOutputCanvas（= captureStream(24) 送往 WebRTC 的畫面）。
+   //   3) 仍是同一個 requestAnimationFrame 迴圈、同一個 24 FPS 節流；沒有特效時輸出與原本完全相同。
+   drawCameraFrame=function draw(now){
+    if(!cameraOn())return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24||localVideo.readyState<2)return;last=now;
+    const ix=window.LiveCastInteractive,W=localOutputCanvas.width,H=localOutputCanvas.height,filterOn=currentFilter!=='none';
+    const wantFace=filterOn||!!(ix&&ix.needsFaceTracking(now));
+    if(wantFace&&!faceMesh)initFaceMesh();
+    if(isPredicting&&now-detect>4000)isPredicting=false; // 推論卡住保護：避免永遠不再送出偵測
+    const gap=ix?ix.faceDetectInterval(now,filterOn):80;
+    if(wantFace&&faceMesh&&!isPredicting&&now-detect>gap){isPredicting=true;detect=now;if(ix)ix.noteFaceSend(now);faceMesh.send({image:localVideo}).catch(()=>isPredicting=false);}
+    const drawFilter=()=>{if(filterOn&&meshResults?.multiFaceLandmarks)meshResults.multiFaceLandmarks.forEach(l=>applyCurrentFilter(localCtx,W,H,l));};
+    if(ix)ix.composeHostFrame({ctx:localCtx,canvas:localOutputCanvas,video:localVideo,width:W,height:H,now,drawFilter});
+    else{localCtx.drawImage(localVideo,0,0,W,H);drawFilter();}
+   };
    localCtx.drawImage(localVideo,0,0,localOutputCanvas.width,localOutputCanvas.height);filteredCameraStream=localOutputCanvas.captureStream(24);outboundMediaStream.addTrack(selectedCameraVideoTrack());localCard.style.display='flex';if(!document.hidden)renderFrameId=requestAnimationFrame(drawCameraFrame);
    capture.getVideoTracks()[0].onended=()=>{if(localVideo.srcObject===capture)stopCamera();};
    rebuildScreenPeers();updateBgmControls();updateGridLayout();
@@ -69,6 +88,8 @@
   await oldScreen();updateBgmControls();
  };
  stopStreamLocally=function(){mediaEpoch++;microphone?.getTracks().forEach(t=>{t.onended=null;t.stop();});microphone=null;originalStop();controls();};
+ // edit by yanxi - 新增：停止串流／離開房間／斷線時，同步清除互動特效狀態（包裝既有函式，不改動原實作）
+ const stopStreamWithoutInteractive=stopStreamLocally;stopStreamLocally=function(){stopStreamWithoutInteractive();window.LiveCastInteractive?.resetHost();};
  const oldClick=handleStreamButtonClick;
  handleStreamButtonClick=function(){if(allowed()){toggleStream();return;}oldClick();};
  new MutationObserver(controls).observe(document.documentElement,{attributes:true,attributeFilter:['data-room-ready']});

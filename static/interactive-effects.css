@@ -1,0 +1,117 @@
+/* ==========================================================================
+ * static/interactive-effects.css
+ * edit by yanxi - 新增：AR 互動特效選單、工具列、按住回饋與預覽動畫
+ * 沿用既有 .gift-menu-* / .gift-choice 視覺與主題變數，不另起一套風格。
+ * ========================================================================== */
+
+/* edit by yanxi - 新增：互動特效選單區塊 */
+.lc-ix-menu-title { margin-top: 18px !important; display: flex; align-items: center; gap: 8px; }
+.lc-ix-menu-title::after { content: "AR"; padding: 1px 6px; border-radius: 6px; font-size: .62rem; letter-spacing: .06em; color: #05211d; background: var(--ui-action, #55d6c2); }
+.lc-ix-menu-hint { margin: -6px 0 12px; color: var(--ui-muted, #9fb1c8); font-size: .72rem; line-height: 1.5; }
+.lc-ix-choice { position: relative; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.lc-ix-choice .lc-ix-preview { height: 70px !important; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #1d2a40, #131b2b) !important; }
+.lc-ix-choice:active { transform: scale(.96) !important; }
+.lc-ix-choice[aria-pressed="true"] { border-color: var(--ui-action, #55d6c2) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-action, #55d6c2) 40%, transparent) inset; }
+.lc-ix-choice[aria-pressed="true"]::after { content: "●"; position: absolute; top: 8px; right: 10px; color: var(--ui-action, #55d6c2); font-size: .6rem; }
+.lc-ix-svg { width: 100%; height: 100%; display: block; }
+
+/* edit by yanxi - 新增：預覽動畫 */
+.lc-ix-p-stream { stroke-dasharray: 6 5; animation: lc-ix-flow .5s linear infinite; }
+.lc-ix-p-bottle { transform-origin: 86px 14px; animation: lc-ix-tilt 2.4s ease-in-out infinite; }
+.lc-ix-p-bubble { animation: lc-ix-bubble 1.4s ease-out infinite; }
+.lc-ix-p-bubble.b2 { animation-delay: .45s; } .lc-ix-p-bubble.b3 { animation-delay: .9s; }
+.lc-ix-p-hand { animation: lc-ix-pat .42s ease-in-out infinite alternate; }
+.lc-ix-p-head { transform-origin: 60px 74px; animation: lc-ix-squash .42s ease-in-out infinite alternate; }
+.lc-ix-p-heart { stroke-dasharray: 60; stroke-dashoffset: 60; animation: lc-ix-draw 2.2s ease-in-out infinite; }
+.lc-ix-p-line { stroke-dasharray: 20; stroke-dashoffset: 20; animation: lc-ix-draw 2.2s .6s ease-in-out infinite; }
+.lc-ix-p-face { transform-origin: 60px 42px; animation: lc-ix-turn 2.2s ease-in-out infinite; }
+.lc-ix-p-pen { animation: lc-ix-pen 2.2s ease-in-out infinite; }
+.lc-ix-p-tomato { animation: lc-ix-throw 1.6s cubic-bezier(.3,.6,.4,1) infinite; }
+.lc-ix-p-person { animation: lc-ix-shake 1.6s ease-in-out infinite; }
+.lc-ix-p-splat { opacity: 0; transform-origin: 64px 36px; animation: lc-ix-splat 1.6s ease-out infinite; }
+@keyframes lc-ix-flow { to { stroke-dashoffset: -11; } }
+@keyframes lc-ix-tilt { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-8deg); } }
+@keyframes lc-ix-bubble { 0% { transform: translateY(0) scale(.6); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-26px) scale(1.15); opacity: 0; } }
+@keyframes lc-ix-pat { from { transform: translateY(-4px); } to { transform: translateY(5px); } }
+@keyframes lc-ix-squash { from { transform: scale(1, 1); } to { transform: scale(1.06, .9); } }
+@keyframes lc-ix-draw { 0% { stroke-dashoffset: 60; } 55%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes lc-ix-turn { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(6px) rotate(6deg); } }
+@keyframes lc-ix-pen { 0% { transform: translate(-14px, -8px); } 55% { transform: translate(0, 0); } 100% { transform: translate(0, 0); opacity: 0; } }
+@keyframes lc-ix-throw { 0% { transform: translate(0, 0) scale(1.8) rotate(0); opacity: 1; } 45% { transform: translate(52px, -42px) scale(1) rotate(200deg); opacity: 1; } 50%, 100% { transform: translate(52px, -42px) scale(.4); opacity: 0; } }
+@keyframes lc-ix-shake { 0%, 45% { transform: translateX(0) rotate(0); } 52% { transform: translateX(5px) rotate(3deg); } 60% { transform: translateX(-4px) rotate(-2deg); } 68% { transform: translateX(2px) rotate(1deg); } 76%, 100% { transform: translateX(0) rotate(0); } }
+@keyframes lc-ix-splat { 0%, 45% { opacity: 0; transform: scale(.3); } 52% { opacity: 1; transform: scale(1.15); } 85% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+
+/* edit by yanxi - 新增：觀眾端浮動工具列（疊在直播畫面上方，不遮住聊天室） */
+.lc-ix-toolbar {
+    position: absolute; z-index: 41; top: 12px; left: 50%; transform: translateX(-50%);
+    width: min(560px, calc(100% - 24px)); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px;
+    border: 1px solid var(--ui-line, #334155); border-radius: 14px;
+    background: color-mix(in srgb, var(--ui-surface, #111a2a) 88%, transparent); color: var(--ui-text, #eef6ff);
+    box-shadow: 0 10px 30px #0006; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.lc-ix-toolbar[hidden], .lc-ix-bar-options[hidden] { display: none !important; }
+.lc-ix-bar-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lc-ix-bar-icon { flex: 0 0 auto; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.35rem; border-radius: 10px; background: var(--ui-surface-2, #17253a); }
+.lc-ix-bar-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.lc-ix-bar-name { font-size: .86rem; }
+.lc-ix-bar-hint { font-size: .72rem; color: var(--ui-muted, #9fb1c8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-ix-exit { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--ui-line, #334155); background: var(--ui-surface-2, #17253a); color: var(--ui-text, #eef6ff); font-size: .95rem; cursor: pointer; }
+.lc-ix-exit:hover { border-color: #f87171; color: #fecaca; }
+.lc-ix-bar-options { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.lc-ix-swatches, .lc-ix-emojis { display: flex; gap: 6px; flex-wrap: wrap; }
+.lc-ix-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #ffffff55; cursor: pointer; transition: transform .12s ease; }
+.lc-ix-swatch[data-color="red"] { background: #ef4444; } .lc-ix-swatch[data-color="blue"] { background: #2563eb; }
+.lc-ix-swatch[data-color="black"] { background: #111827; } .lc-ix-swatch[data-color="pink"] { background: #ec4899; }
+.lc-ix-swatch[aria-checked="true"] { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 0 2px var(--ui-action, #55d6c2); }
+.lc-ix-size { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; color: var(--ui-muted, #9fb1c8); }
+.lc-ix-size input { width: 96px; accent-color: var(--ui-action, #55d6c2); touch-action: pan-x; }
+.lc-ix-clear { min-height: 30px; padding: 4px 10px; border-radius: 9px; border: 1px solid var(--ui-line, #334155); background: var(--ui-surface-2, #17253a); color: var(--ui-text, #eef6ff); font-size: .74rem; cursor: pointer; }
+.lc-ix-emoji { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--ui-line, #334155); background: var(--ui-surface-2, #17253a); font-size: 1.2rem; line-height: 1; cursor: pointer; transition: transform .12s ease; }
+.lc-ix-emoji:active, .lc-ix-swatch:active { transform: scale(.9); }
+.lc-ix-emoji[aria-checked="true"] { border-color: var(--ui-action, #55d6c2); background: color-mix(in srgb, var(--ui-action, #55d6c2) 22%, var(--ui-surface-2, #17253a)); transform: translateY(-1px); }
+.lc-ix-toolbar button:focus-visible, .lc-ix-choice:focus-visible { outline: 2px solid var(--ui-action, #55d6c2); outline-offset: 2px; }
+
+/* edit by yanxi - 新增：主播畫面上的互動擷取層（Pointer Events + pointer capture；禁止觸控捲動） */
+.lc-ix-capture {
+    position: absolute; inset: 0; z-index: 14; cursor: crosshair; overflow: hidden;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.lc-ix-capture[data-tool="headpat"] { cursor: grab; } .lc-ix-capture[data-tool="headpat"].is-pressing { cursor: grabbing; }
+.lc-ix-capture[data-tool="doodle"] { cursor: crosshair; }
+/* 注意：既有 .stream-card canvas 規則會加上黑色背景與 object-fit，回饋畫布必須明確覆寫為透明，否則會蓋住直播影像 */
+.stream-card .lc-ix-ghost, .lc-ix-ghost { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: 1; transition: opacity .9s ease; background: transparent !important; object-fit: fill !important; }
+.lc-ix-ghost.is-fading { opacity: 0; }
+.lc-ix-cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; opacity: 0; transition: opacity .15s ease; }
+.lc-ix-cursor.is-visible { opacity: 1; }
+.lc-ix-cursor-icon { position: absolute; left: 10px; top: -34px; font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 4px #0008); transition: transform .12s ease; }
+.lc-ix-cursor-ring { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #ffffffcc; box-shadow: 0 0 0 2px #0005; opacity: .65; }
+.lc-ix-cursor.is-pressing .lc-ix-cursor-ring { border-color: var(--ui-action, #55d6c2); opacity: 1; animation: lc-ix-hold 0.9s ease-in-out infinite; }
+.lc-ix-cursor.is-pressing .lc-ix-cursor-icon { transform: scale(1.2) rotate(-12deg); }
+.lc-ix-capture[data-tool="pour"] .lc-ix-cursor.is-pressing .lc-ix-cursor-icon { transform: rotate(-115deg) scale(1.15); }
+.lc-ix-capture[data-tool="emoji"] .lc-ix-cursor.is-pressing .lc-ix-cursor-ring { border-color: #f43f5e; animation: lc-ix-charge .9s ease-out forwards; }
+.lc-ix-cursor.is-thrown .lc-ix-cursor-icon { animation: lc-ix-thrown .35s ease-in forwards; }
+@keyframes lc-ix-hold { 0%, 100% { transform: scale(.85); } 50% { transform: scale(1.12); } }
+@keyframes lc-ix-charge { from { transform: scale(1.5); opacity: .4; } to { transform: scale(.7); opacity: 1; } }
+@keyframes lc-ix-thrown { 0% { transform: scale(1.3); opacity: 1; } 100% { transform: translate(-6px, 30px) scale(.3); opacity: 0; } }
+
+/* edit by yanxi - 新增：主播端「清除互動」按鈕 */
+.lc-ix-host-clear { flex: 0 0 auto; white-space: nowrap; }
+.lc-ix-host-clear[hidden] { display: none !important; }
+
+@media (max-width: 640px) {
+    /* 手機：頭部通常在畫面上半部，工具列改放在影像下方，避免擋住摸頭／臉部塗鴉的操作區 */
+    .lc-ix-toolbar { top: auto; bottom: 8px; padding: 6px 8px; gap: 6px; border-radius: 12px; }
+    .lc-ix-bar-icon { width: 30px; height: 30px; font-size: 1.1rem; }
+    .lc-ix-bar-hint { font-size: .66rem; }
+    .lc-ix-emoji { width: 32px; height: 32px; font-size: 1.05rem; }
+    .lc-ix-swatch { width: 26px; height: 26px; }
+    .lc-ix-size input { width: 72px; }
+    .lc-ix-host-clear { font-size: 0 !important; width: 36px; min-width: 36px; padding: 0 !important; }
+    .lc-ix-host-clear::before { content: "🧽"; font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lc-ix-p-stream, .lc-ix-p-bottle, .lc-ix-p-bubble, .lc-ix-p-hand, .lc-ix-p-head, .lc-ix-p-heart, .lc-ix-p-line,
+    .lc-ix-p-face, .lc-ix-p-pen, .lc-ix-p-tomato, .lc-ix-p-person, .lc-ix-p-splat, .lc-ix-cursor-ring { animation: none !important; }
+    .lc-ix-p-heart, .lc-ix-p-line { stroke-dashoffset: 0; } .lc-ix-p-splat { opacity: 1; transform: none; }
+}

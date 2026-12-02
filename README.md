@@ -69,6 +69,10 @@ uvicorn main:app --reload --port 8000
 | **共用（大廳 + 直播間）** | `static/i18n.js`、`static/themes.js`、`static/themes.css`、`static/ui-refinement-v46.css` |
 | **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/art-v30/*`、`static/art-v31/*` |
 | **直播大廳（`lobby.html`）** | `static/change-password-v38.js`、`static/lobby-settings-v54.js` |
+| **直播間 AR 互動特效（v57，edit by yanxi 新增）** | `static/interactive-effects.js`、`static/interactive-effects.css` |
+
+<!-- edit by yanxi - 新增：AR 互動特效模組說明 -->
+> **AR 互動特效（v57）**：灌酒／捏捏頭／臉部塗鴉／Emoji 攻擊。觀眾端事件經 WebSocket `interactive_effect` 送到伺服器驗證後只轉給主播，主播端在既有 `drawCameraFrame`（`independent-media-v43.js`）內合成到 `localOutputCanvas`，再經 WebRTC 送給所有觀眾。修改紀錄見 `YANXI_EDIT_LOG.md`。
 
 **以下為舊版保留檔案（未被 `index.html` 或 `lobby.html` 載入，請勿修改）：**
 - `static/gift-effects.js`、`static/gift-effects.css`（已由 `gift-effects-v2.*` 取代）

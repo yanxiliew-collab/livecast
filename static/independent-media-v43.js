@@ -4,7 +4,21 @@
  const originalStop=stopStreamLocally, originalMute=toggleMute, originalControls=updateBgmControls;
  const allowed=()=>roomReady&&(userRole==='host'||isCohosting);
  const cameraOn=()=>!!localVideo.srcObject?.getVideoTracks().some(t=>t.readyState==='live');
- const style=document.createElement('style');style.textContent='#localOutputCanvas,.stream-card:not(.screen-share-card) > video{transform:scaleX(-1)}#screenShareBtn{position:static!important;inset:auto!important;flex:0 0 40px;width:40px;height:40px}#muteBtn[aria-pressed="false"]{opacity:.7}';document.head.append(style);
+ // edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）：輸出畫布與所有遠端攝影機影片都以 CSS 水平鏡像顯示；
+ //   畫布內的文字（SPLAT! 等）、名稱標籤、Emoji 因此在主播預覽與觀眾畫面上都左右顛倒，觀眾看到的主播也是鏡像
+ // const style=document.createElement('style');style.textContent='#localOutputCanvas,.stream-card:not(.screen-share-card) > video{transform:scaleX(-1)}#screenShareBtn{position:static!important;inset:auto!important;flex:0 0 40px;width:40px;height:40px}#muteBtn[aria-pressed="false"]{opacity:.7}';document.head.append(style);
+ // edit by yanxi - 修改後的程式碼（v57.4 方向修正）：不再用 CSS 鏡像任何畫面，自拍預覽與輸出方向分開管理。
+ //   1) WebRTC 輸出（localOutputCanvas）與觀眾畫面：真實方向，文字、Emoji、名稱標籤正常。
+ //   2) 主播自拍預覽：另一個 localPreviewCanvas，每格把輸出畫面水平翻轉複製過來，再由 LiveCastInteractive 以正確方向補畫文字／Emoji
+ //      （只鏡像位置，不翻轉圖案）。網址加 ?ixmirror=0 時不做自拍鏡像，主播直接看輸出畫面。
+ const previewMirror=(()=>{try{return new URLSearchParams(location.search).get('ixmirror')!=='0';}catch(_){return true;}})();
+ const style=document.createElement('style');style.textContent=(previewMirror?'#localOutputCanvas{display:none}':'#localPreviewCanvas{display:none}')+'#screenShareBtn{position:static!important;inset:auto!important;flex:0 0 40px;width:40px;height:40px}#muteBtn[aria-pressed="false"]{opacity:.7}';document.head.append(style);
+ const localPreviewCanvas=document.createElement('canvas');localPreviewCanvas.id='localPreviewCanvas';localPreviewCanvas.setAttribute('aria-hidden','true');localOutputCanvas.after(localPreviewCanvas);
+ const previewCtx=localPreviewCanvas.getContext('2d');
+ // 預覽目標：主播看得到預覽時才繪製（視窗被遮住／分頁在背景時略過，節省效能）
+ const previewTarget=()=>previewMirror&&!document.hidden&&localPreviewCanvas.width?{ctx:previewCtx,canvas:localPreviewCanvas,copy:()=>mirrorToPreview(localPreviewCanvas.width,localPreviewCanvas.height)}:null;
+ // 把目前的輸出畫面水平翻轉複製到預覽（攝影機、濾鏡、附著在臉上的污漬／塗鴉跟著鏡像；文字等之後另外補畫）
+ function mirrorToPreview(W,H){previewCtx.save();previewCtx.setTransform(-1,0,0,1,W,0);previewCtx.globalCompositeOperation='copy';previewCtx.drawImage(localOutputCanvas,0,0,W,H);previewCtx.restore();}
  const screenButton=document.getElementById('screenShareBtn');muteBtn.after(screenButton);
  async function ensurePublisher(){
   if(isStreaming){await micAudioContext?.resume();return;}
@@ -46,6 +60,8 @@
    await ensurePublisher();localVideo.srcObject=capture;await localVideo.play();
    if(epoch!==mediaEpoch||!allowed()){capture.getTracks().forEach(t=>t.stop());return;}
    localOutputCanvas.width=Math.min(localVideo.videoWidth||960,960);localOutputCanvas.height=Math.round(localOutputCanvas.width*(localVideo.videoHeight||540)/(localVideo.videoWidth||960));
+   // edit by yanxi - 新增（v57.4 方向修正）：自拍預覽畫布與輸出畫布同尺寸（版面顯示大小相同）
+   localPreviewCanvas.width=localOutputCanvas.width;localPreviewCanvas.height=localOutputCanvas.height;
    let last=0,detect=0;
    // edit by yanxi - 原始程式碼（修改前，保留備查）：Face Mesh 只在濾鏡不是 none 時執行
    // drawCameraFrame=function draw(now){if(!cameraOn())return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24||localVideo.readyState<2)return;last=now;localCtx.drawImage(localVideo,0,0,localOutputCanvas.width,localOutputCanvas.height);if(currentFilter!=='none'&&faceMesh&&!isPredicting&&now-detect>80){isPredicting=true;detect=now;faceMesh.send({image:localVideo}).catch(()=>isPredicting=false);}if(currentFilter!=='none'&&meshResults?.multiFaceLandmarks)meshResults.multiFaceLandmarks.forEach(l=>applyCurrentFilter(localCtx,localOutputCanvas.width,localOutputCanvas.height,l));};
@@ -71,8 +87,14 @@
     const gap=ix?ix.faceDetectInterval(now,filterOn):80;
     if(wantFace&&faceMesh&&!isPredicting&&now-detect>gap){isPredicting=true;detect=now;if(ix)ix.noteFaceSend(now);faceMesh.send({image:localVideo}).catch(()=>isPredicting=false);}
     const drawFilter=()=>{if(filterOn&&meshResults?.multiFaceLandmarks)meshResults.multiFaceLandmarks.forEach(l=>applyCurrentFilter(localCtx,W,H,l));};
-    if(ix)ix.composeHostFrame({ctx:localCtx,canvas:localOutputCanvas,video:localVideo,width:W,height:H,now,drawFilter});
-    else{localCtx.drawImage(localVideo,0,0,W,H);drawFilter();}
+    // edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）：
+    // if(ix)ix.composeHostFrame({ctx:localCtx,canvas:localOutputCanvas,video:localVideo,width:W,height:H,now,drawFilter});
+    // else{localCtx.drawImage(localVideo,0,0,W,H);drawFilter();}
+    // edit by yanxi - 修改後的程式碼（v57.4 方向修正）：同一次合成同時更新自拍預覽（preview）。
+    //   引擎先畫攝影機與附著在臉上的特效 → 翻轉複製到預覽 → 再把文字／Emoji 以正確方向畫到輸出與預覽。
+    const preview=previewTarget();
+    if(ix)ix.composeHostFrame({ctx:localCtx,canvas:localOutputCanvas,video:localVideo,width:W,height:H,now,drawFilter,preview});
+    else{localCtx.drawImage(localVideo,0,0,W,H);drawFilter();if(preview)preview.copy();}
     // edit by yanxi - 新增（v57.3 遮擋修復）：合成完成，請 captureStream(0) 送出這一格（合成影格與送出影格一一對應）
     if(pump)pump.composed(now);
    };
@@ -82,6 +104,8 @@
    //   支援時：captureStream(0)+requestFrame()，並以攝影機影格驅動 drawCameraFrame，主播視窗被遮住／在背景時仍持續合成與送出；
    //   不支援或啟動失敗時：維持原本 captureStream(24)（或 requestFrame 模式）+ requestAnimationFrame。
    localCtx.drawImage(localVideo,0,0,localOutputCanvas.width,localOutputCanvas.height);filteredCameraStream=pump?pump.createOutputStream(localOutputCanvas):localOutputCanvas.captureStream(24);
+   // edit by yanxi - 新增（v57.4 方向修正）：開鏡第一格也更新自拍預覽（避免預覽空白一格）
+   {const p0=previewTarget();if(p0)p0.copy();}
    const pumpOn=!!pump&&pump.start(capture.getVideoTracks()[0],t=>{if(drawCameraFrame)drawCameraFrame(t,true);});
    outboundMediaStream.addTrack(selectedCameraVideoTrack());localCard.style.display='flex';if(!pumpOn&&!document.hidden)renderFrameId=requestAnimationFrame(drawCameraFrame);
    capture.getVideoTracks()[0].onended=()=>{if(localVideo.srcObject===capture)stopCamera();};

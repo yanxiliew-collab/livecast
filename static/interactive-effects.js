@@ -833,14 +833,45 @@
         for (let i = 0; i < n; i++) { const m = mid(pts[i], pts[(i + 1) % n]); ctx.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]); }
         ctx.closePath();
     }
+    // edit by yanxi - 新增（v57.4 方向修正）：有閱讀方向的圖層（文字、名稱標籤、Emoji、手掌）延後到每格最後繪製。
+    //   - WebRTC 輸出（觀眾看到的畫面）：照原本位置、原本方向繪製（等同修改前直接畫在畫布上）。
+    //   - 主播自拍預覽（水平鏡像的畫面）：只把「位置」鏡像（座標矩陣左右翻轉），圖案本身在自己的原點再翻轉一次抵銷，
+    //     所以文字與 Emoji 永遠是正常方向；旋轉角度也跟著鏡像（跟著鏡像後的頭部傾斜）。
+    //   - 附著在臉／身上、沒有閱讀方向的圖層（污漬、酒液、酒瓶、泡泡、塗鴉、頭部變形）不經過這裡，預覽時跟著攝影機畫面一起鏡像。
+    //   add() 會記下呼叫當下的座標矩陣與透明度（包含人物晃動矩陣），draw(c, unflip) 在該座標系重畫：
+    //   unflip 為 true 時，draw 必須在圖案自身的原點（平移／旋轉之後）呼叫 unflipAt(c, unflip)。
+    const Glyphs = {
+        list: [],
+        add(ctx, draw) { if (this.list.length < 400) this.list.push({ m: ctx.getTransform(), a: ctx.globalAlpha, draw }); },
+        flush(ctx, mirrorWidth) {
+            const F = mirrorWidth ? new DOMMatrix([-1, 0, 0, 1, mirrorWidth, 0]) : null;
+            for (const it of this.list) {
+                ctx.save();
+                try { ctx.setTransform(F ? F.multiply(it.m) : it.m); ctx.globalAlpha = it.a; it.draw(ctx, !!F); }
+                catch (error) { logOnce(error); } finally { ctx.restore(); }
+            }
+        },
+        clear() { this.list.length = 0; }
+    };
+    function unflipAt(ctx, unflip) { if (unflip) ctx.scale(-1, 1); }
+
     function drawLabel(ctx, text, x, y, sc) {
         if (!text) return;
         text = String(text).slice(0, 16);
-        ctx.save(); ctx.font = `600 ${Math.round(12 * sc + 2)}px system-ui,-apple-system,"Segoe UI",sans-serif`;
-        const tw = ctx.measureText(text).width, ph = 18 * sc + 4, pw = tw + 14 * sc;
-        ctx.globalAlpha = 0.9; ctx.fillStyle = 'rgba(15,23,42,.78)'; roundRectPath(ctx, x - pw / 2, y - ph / 2, pw, ph, ph / 2); ctx.fill();
-        ctx.globalAlpha = 1; ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 0.5);
-        ctx.restore();
+        // edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）：直接畫在目前圖層（自拍鏡像顯示時名稱標籤左右顛倒）
+        // ctx.save(); ctx.font = `600 ${Math.round(12 * sc + 2)}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+        // const tw = ctx.measureText(text).width, ph = 18 * sc + 4, pw = tw + 14 * sc;
+        // ctx.globalAlpha = 0.9; ctx.fillStyle = 'rgba(15,23,42,.78)'; roundRectPath(ctx, x - pw / 2, y - ph / 2, pw, ph, ph / 2); ctx.fill();
+        // ctx.globalAlpha = 1; ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x, y + 0.5);
+        // ctx.restore();
+        // edit by yanxi - 修改後的程式碼（v57.4 方向修正）：同樣的標籤，改由 Glyphs 繪製（以標籤中心為原點）
+        Glyphs.add(ctx, (c, unflip) => {
+            c.translate(x, y); unflipAt(c, unflip);
+            c.font = `600 ${Math.round(12 * sc + 2)}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+            const tw = c.measureText(text).width, ph = 18 * sc + 4, pw = tw + 14 * sc;
+            c.globalAlpha = 0.9; c.fillStyle = 'rgba(15,23,42,.78)'; roundRectPath(c, -pw / 2, -ph / 2, pw, ph, ph / 2); c.fill();
+            c.globalAlpha = 1; c.fillStyle = '#f8fafc'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, 0.5);
+        });
     }
 
     // edit by yanxi - 新增：粒子系統（固定上限、就地壓縮陣列，不在每幀建立 DOM）
@@ -936,18 +967,40 @@
                         ctx.beginPath(); ctx.ellipse(0, 0, p.size, p.size * 1.25, 0, p.flip ? 0 : Math.PI, p.flip ? Math.PI : TAU);
                         for (let i = 0; i <= 6; i++) ctx.lineTo((p.flip ? -1 : 1) * p.size * (1 - i / 3), (i % 2 ? 1 : -1) * p.size * 0.18);
                         ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); break;
+                    // edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）：Emoji 與擬聲字直接畫在目前圖層（自拍鏡像顯示時左右顛倒）
+                    // case 'emoji': {
+                    //     const img = emojiSprite(p.emoji), s = p.size;
+                    //     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+                    //     if (p.squish) ctx.scale(1.45 + t * 0.3, Math.max(0.25, 0.55 - t * 0.3));
+                    //     ctx.drawImage(img, -s / 2, -s / 2, s, s); ctx.restore(); break;
+                    // }
+                    // case 'text': {
+                    //     const pop = 0.6 + easeOut(t * 4) * 0.5;
+                    //     ctx.save(); ctx.translate(p.x, p.y - t * 30 * sc); ctx.rotate(p.rot); ctx.scale(pop, pop);
+                    //     ctx.font = `900 ${Math.round(p.size)}px system-ui,-apple-system,"Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    //     ctx.lineJoin = 'round'; ctx.lineWidth = p.size * 0.2; ctx.strokeStyle = p.stroke || '#7f1d1d'; ctx.strokeText(p.text, 0, 0);
+                    //     ctx.fillStyle = p.color; ctx.fillText(p.text, 0, 0); ctx.restore(); break;
+                    // }
+                    // edit by yanxi - 修改後的程式碼（v57.4 方向修正）：同樣的繪製內容改由 Glyphs 繪製（預覽時只鏡像位置與角度，圖案不翻轉）
                     case 'emoji': {
-                        const img = emojiSprite(p.emoji), s = p.size;
-                        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-                        if (p.squish) ctx.scale(1.45 + t * 0.3, Math.max(0.25, 0.55 - t * 0.3));
-                        ctx.drawImage(img, -s / 2, -s / 2, s, s); ctx.restore(); break;
+                        const img = emojiSprite(p.emoji), s = p.size, x = p.x, y = p.y, rot = p.rot;
+                        const sq = p.squish ? [1.45 + t * 0.3, Math.max(0.25, 0.55 - t * 0.3)] : null;
+                        Glyphs.add(ctx, (c, unflip) => {
+                            c.translate(x, y); c.rotate(rot); if (sq) c.scale(sq[0], sq[1]); unflipAt(c, unflip);
+                            c.drawImage(img, -s / 2, -s / 2, s, s);
+                        });
+                        break;
                     }
                     case 'text': {
-                        const pop = 0.6 + easeOut(t * 4) * 0.5;
-                        ctx.save(); ctx.translate(p.x, p.y - t * 30 * sc); ctx.rotate(p.rot); ctx.scale(pop, pop);
-                        ctx.font = `900 ${Math.round(p.size)}px system-ui,-apple-system,"Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                        ctx.lineJoin = 'round'; ctx.lineWidth = p.size * 0.2; ctx.strokeStyle = p.stroke || '#7f1d1d'; ctx.strokeText(p.text, 0, 0);
-                        ctx.fillStyle = p.color; ctx.fillText(p.text, 0, 0); ctx.restore(); break;
+                        const pop = 0.6 + easeOut(t * 4) * 0.5, x = p.x, y = p.y - t * 30 * sc, rot = p.rot;
+                        const text = p.text, size = p.size, color = p.color, stroke = p.stroke || '#7f1d1d';
+                        Glyphs.add(ctx, (c, unflip) => {
+                            c.translate(x, y); c.rotate(rot); c.scale(pop, pop); unflipAt(c, unflip);
+                            c.font = `900 ${Math.round(size)}px system-ui,-apple-system,"Segoe UI",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+                            c.lineJoin = 'round'; c.lineWidth = size * 0.2; c.strokeStyle = stroke; c.strokeText(text, 0, 0);
+                            c.fillStyle = color; c.fillText(text, 0, 0);
+                        });
+                        break;
                     }
                     default: break;
                 }
@@ -1369,7 +1422,17 @@
             const x = top.x + g.right.x * ox + g.up.x * oy, y = top.y + g.right.y * ox + g.up.y * oy;
             sparkle(ctx, x, y, g.faceW * (0.05 + 0.02 * depth), i % 2 ? '#fde047' : '#ffffff', d * (0.65 + 0.35 * depth), a);
         }
-        if (d > 0.5) { ctx.save(); ctx.globalAlpha = (d - 0.5) * 2; ctx.font = `700 ${Math.round(g.faceW * 0.16)}px system-ui,sans-serif`; ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 3 * sc; ctx.textAlign = 'center'; const hx = top.x + g.right.x * g.headRx * 1.05, hy = top.y + g.right.y * g.headRx * 1.05 + Math.sin(Host.t * 3) * 6 * sc; ctx.strokeText('Hic!', hx, hy); ctx.fillText('Hic!', hx, hy); ctx.restore(); }
+        // edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）：「Hic!」直接畫在目前圖層（自拍鏡像顯示時左右顛倒）
+        // if (d > 0.5) { ctx.save(); ctx.globalAlpha = (d - 0.5) * 2; ctx.font = `700 ${Math.round(g.faceW * 0.16)}px system-ui,sans-serif`; ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 3 * sc; ctx.textAlign = 'center'; const hx = top.x + g.right.x * g.headRx * 1.05, hy = top.y + g.right.y * g.headRx * 1.05 + Math.sin(Host.t * 3) * 6 * sc; ctx.strokeText('Hic!', hx, hy); ctx.fillText('Hic!', hx, hy); ctx.restore(); }
+        // edit by yanxi - 修改後的程式碼（v57.4 方向修正）：同樣的文字改由 Glyphs 繪製（以文字基準點為原點）
+        if (d > 0.5) {
+            const alpha = (d - 0.5) * 2, fs = Math.round(g.faceW * 0.16), hx = top.x + g.right.x * g.headRx * 1.05, hy = top.y + g.right.y * g.headRx * 1.05 + Math.sin(Host.t * 3) * 6 * sc;
+            Glyphs.add(ctx, (c, unflip) => {
+                c.translate(hx, hy); unflipAt(c, unflip);
+                c.globalAlpha = alpha; c.font = `700 ${fs}px system-ui,sans-serif`; c.fillStyle = '#fde047'; c.strokeStyle = '#7c2d12'; c.lineWidth = 3 * sc; c.textAlign = 'center';
+                c.strokeText('Hic!', 0, 0); c.fillText('Hic!', 0, 0);
+            });
+        }
     }
 
     // ---------------- 捏捏頭 ----------------
@@ -1404,12 +1467,23 @@
             const scale = (g.headRx * 2 * 1.0) / 190;
             const lift = (1 - s.press) * 0.2 * g.headRy + (1 - easeOut(s.enter)) * (contact.y + 0.4 * h + 170 * scale);
             const hx = contact.x - g.up.x * lift, hy = contact.y - g.up.y * lift;
-            ctx.save(); ctx.translate(hx, hy); ctx.rotate(g.angle); ctx.scale(scale, scale);
-            const ax = 230 - 132, ay = 90 - 146; // 手臂：從袖口往右上方伸出畫面
-            ctx.lineCap = 'round'; ctx.strokeStyle = '#1E40AF'; ctx.lineWidth = 104; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + 0.55 * 2400, ay - 2400); ctx.stroke();
-            ctx.strokeStyle = '#93C5FD'; ctx.lineWidth = 94; ctx.stroke();
-            ctx.drawImage(img, -132, -146);
-            ctx.restore();
+            // edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）：手掌直接畫在目前圖層（自拍鏡像顯示時手掌左右顛倒）
+            // ctx.save(); ctx.translate(hx, hy); ctx.rotate(g.angle); ctx.scale(scale, scale);
+            // const ax = 230 - 132, ay = 90 - 146; // 手臂：從袖口往右上方伸出畫面
+            // ctx.lineCap = 'round'; ctx.strokeStyle = '#1E40AF'; ctx.lineWidth = 104; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + 0.55 * 2400, ay - 2400); ctx.stroke();
+            // ctx.strokeStyle = '#93C5FD'; ctx.lineWidth = 94; ctx.stroke();
+            // ctx.drawImage(img, -132, -146);
+            // ctx.restore();
+            // edit by yanxi - 修改後的程式碼（v57.4 方向修正）：同樣的手掌與手臂改由 Glyphs 繪製（以手掌接觸頭頂的點為原點；
+            //   預覽時位置與頭部傾斜角度跟著鏡像，手掌圖案不翻轉）
+            const angle = g.angle;
+            Glyphs.add(ctx, (c, unflip) => {
+                c.translate(hx, hy); c.rotate(angle); c.scale(scale, scale); unflipAt(c, unflip);
+                const ax = 230 - 132, ay = 90 - 146; // 手臂：從袖口往右上方伸出畫面
+                c.lineCap = 'round'; c.strokeStyle = '#1E40AF'; c.lineWidth = 104; c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax + 0.55 * 2400, ay - 2400); c.stroke();
+                c.strokeStyle = '#93C5FD'; c.lineWidth = 94; c.stroke();
+                c.drawImage(img, -132, -146);
+            });
             drawLabel(ctx, `🖐️ ${s.sender}`, clamp(hx + g.right.x * g.headRx * 1.2, 50 * sc, w - 50 * sc), clamp(hy - g.headRy * 0.35, 14 * sc, h - 14 * sc), sc);
         }
     }
@@ -1453,9 +1527,17 @@
             const e = 1 - (1 - u) * (1 - u);
             const x = (1 - e) * (1 - e) * pr.fx + 2 * (1 - e) * e * cx + e * e * tg.x, y = (1 - e) * (1 - e) * pr.fy + 2 * (1 - e) * e * cy + e * e * tg.y;
             const s = pr.size * lerp(2.4, 1, Math.pow(u, 0.8)); // 從鏡頭（觀眾）方向往場景飛：由大變小
-            ctx.save(); ctx.translate(x, y); ctx.rotate(pr.spin * u);
-            ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, s * 0.55, s * 0.36, s * 0.1, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-            ctx.drawImage(emojiSprite(pr.emoji), -s / 2, -s / 2, s, s); ctx.restore();
+            // edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）：飛行中的 Emoji 直接畫在目前圖層（自拍鏡像顯示時左右顛倒）
+            // ctx.save(); ctx.translate(x, y); ctx.rotate(pr.spin * u);
+            // ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(0, s * 0.55, s * 0.36, s * 0.1, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+            // ctx.drawImage(emojiSprite(pr.emoji), -s / 2, -s / 2, s, s); ctx.restore();
+            // edit by yanxi - 修改後的程式碼（v57.4 方向修正）：同樣的影子與 Emoji 改由 Glyphs 繪製（以 Emoji 中心為原點）
+            const rot = pr.spin * u, img = emojiSprite(pr.emoji);
+            Glyphs.add(ctx, (c, unflip) => {
+                c.translate(x, y); c.rotate(rot); unflipAt(c, unflip);
+                c.globalAlpha = 0.25; c.fillStyle = '#000'; c.beginPath(); c.ellipse(0, s * 0.55, s * 0.36, s * 0.1, 0, 0, TAU); c.fill(); c.globalAlpha = 1;
+                c.drawImage(img, -s / 2, -s / 2, s, s);
+            });
         }
     }
     function impact(pr, at, hit, now, w, h) {
@@ -1532,7 +1614,11 @@
             ctx.lineWidth = 2 * sc; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
             for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55); ctx.lineTo(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 1.35); ctx.stroke(); }
             ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 4 * sc; ctx.beginPath(); ctx.arc(x, y, r * 1.6, -Math.PI / 2, -Math.PI / 2 + TAU * charge); ctx.stroke();
-            ctx.drawImage(emojiSprite(s.emoji), x + r * 1.4, y - r * 2.4, 34 * sc, 34 * sc);
+            // edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）：準心旁的 Emoji 直接畫在目前圖層（自拍鏡像顯示時左右顛倒）
+            // ctx.drawImage(emojiSprite(s.emoji), x + r * 1.4, y - r * 2.4, 34 * sc, 34 * sc);
+            // edit by yanxi - 修改後的程式碼（v57.4 方向修正）：同樣的 Emoji 改由 Glyphs 繪製（以圖示中心為原點；準心圓圈本身左右對稱，維持原樣）
+            const icon = emojiSprite(s.emoji), ix = x + r * 1.4 + 17 * sc, iy = y - r * 2.4 + 17 * sc;
+            Glyphs.add(ctx, (c, unflip) => { c.translate(ix, iy); unflipAt(c, unflip); c.drawImage(icon, -17 * sc, -17 * sc, 34 * sc, 34 * sc); });
             ctx.restore();
             drawLabel(ctx, s.sender, clamp(x, 50 * sc, w - 50 * sc), clamp(y + r * 2.4, 14 * sc, h - 14 * sc), sc);
         }
@@ -2272,7 +2358,18 @@
 
     // 包裝既有 composeHostFrame（原函式不變）：影格編號、landmarks 歷史、診斷時間、開發模式影格標記
     function composeHostFrameSynced(o) {
+        // edit by yanxi - 新增（v57.4 方向修正）：本格的文字／Emoji 圖層從空的開始
+        Glyphs.clear();
         composeHostFrame(o);
+        // edit by yanxi - 新增（v57.4 方向修正）：自拍鏡像與文字方向分開處理。
+        //   1) 此時輸出畫布只有攝影機、濾鏡與附著在臉／身上的特效 → 水平翻轉複製到主播自拍預覽（o.preview，主播看不到時為 null）。
+        //   2) 文字、名稱標籤、Emoji、手掌：在輸出畫布照原位置、原方向畫（觀眾看到的 WebRTC 畫面）；
+        //      在預覽畫布只鏡像位置，圖案不翻轉（主播看到的文字也是正常方向）。
+        const pv = o.preview || null;
+        if (pv) { try { pv.copy(); } catch (error) { logOnce(error); } }
+        Glyphs.flush(o.ctx, 0);
+        if (pv) Glyphs.flush(pv.ctx, o.width);
+        Glyphs.clear();
         Diag.framesComposed++; Diag.frameNo = (Diag.frameNo + 1) & 1023; Diag.lastFrameAt = o.now;
         if (Host.w && Face.display && Face.conf > 0 && Host.hasState(o.now)) FaceHist.push(o.now, Face.display, Face.conf);
         for (const [key, t] of Host.finished) if (o.now - t > SYNC.finishedTtlMs) Host.finished.delete(key);

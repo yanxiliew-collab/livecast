@@ -9,21 +9,21 @@
 |---|---|---|---|---|
 | 1 | `static/interactive-effects.js` | 新增（新檔案） | 全檔 | AR 互動特效引擎（主播端合成 + 觀眾端 Pointer Events） |
 | 2 | `static/interactive-effects.css` | 新增（新檔案） | 全檔 | 選單區塊、預覽動畫、工具列、擷取層、按住回饋 |
-| 3 | `static/independent-media-v43.js` | 新增 | 34–35 | 關閉攝影機時清除互動特效狀態 |
-| 4 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 50–75 | `drawCameraFrame`：Face Mesh 依特效需求啟動、特效合成進 `localOutputCanvas` |
-| 5 | `static/independent-media-v43.js` | 新增 | 111–112 | 包裝 `stopStreamLocally`，停止串流時清除特效 |
+| 3 | `static/independent-media-v43.js` | 新增 | 48–49 | 關閉攝影機時清除互動特效狀態 |
+| 4 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 66–97 | `drawCameraFrame`：Face Mesh 依特效需求啟動、特效合成進 `localOutputCanvas` |
+| 5 | `static/independent-media-v43.js` | 新增 | 135–136 | 包裝 `stopStreamLocally`，停止串流時清除特效 |
 | 6 | `index.html` | **修改**（原碼保留為註解） | 6–8 | `i18n.js` 快取版本號 |
 | 7 | `index.html` | 新增 | 854–855 | 載入 `interactive-effects.css` |
 | 8 | `index.html` | 新增 | 922–930 | 「互動特效」選單內新增 AR 互動特效區塊（4 個按鈕） |
 | 9 | `index.html` | 新增 | 995–998 | 載入 `interactive-effects.js` |
-| 10 | `index.html` | 新增 | 1420–1421 | 登入失效時結束互動工具 |
-| 11 | `index.html` | 新增 | 1476–1477 | WebSocket 斷線時終止觀眾端互動 |
-| 12 | `index.html` | **修改**（原碼保留為註解） | 1516–1521 | `auth_required` 加入 `interactive` scope |
-| 13 | `index.html` | 新增 | 1568–1569 | 角色確定後通知引擎 |
-| 14 | `index.html` | 新增 | 1681–1682 | 主播 `video_stop` 時結束觀眾端工具 |
-| 15 | `index.html` | 新增 | 1702–1722 | 處理 `interactive_effect`／`interactive_notice`／`interactive_status` |
-| 16 | `index.html` | 新增 | 3533–3555 | `LiveCastInteractive.init(...)` 依賴注入初始化 |
-| 17 | `index.html` | **修改**（原碼保留為註解） | 3558–3560 | `independent-media-v43.js` 快取版本號 |
+| 10 | `index.html` | 新增 | 1422–1423 | 登入失效時結束互動工具 |
+| 11 | `index.html` | 新增 | 1478–1479 | WebSocket 斷線時終止觀眾端互動 |
+| 12 | `index.html` | **修改**（原碼保留為註解） | 1518–1523 | `auth_required` 加入 `interactive` scope |
+| 13 | `index.html` | 新增 | 1570–1571 | 角色確定後通知引擎 |
+| 14 | `index.html` | 新增 | 1683–1684 | 主播 `video_stop` 時結束觀眾端工具 |
+| 15 | `index.html` | 新增 | 1704–1724 | 處理 `interactive_effect`／`interactive_notice`／`interactive_status` |
+| 16 | `index.html` | 新增 | 3535–3557 | `LiveCastInteractive.init(...)` 依賴注入初始化 |
+| 17 | `index.html` | **修改**（原碼保留為註解） | 3560–3562 | `independent-media-v43.js` 快取版本號 |
 | 18 | `main.py` | 新增 | 19–20 | `import re` |
 | 19 | `main.py` | 新增 | 347–517 | 互動特效白名單、`TokenBucket`、連線狀態、封包驗證、逾時代送 end |
 | 20 | `main.py` | 新增 | 535–536 | 每條連線建立 `InteractiveConnectionState` |
@@ -34,7 +34,7 @@
 | 25 | `main.py` | 新增 | 893–897 | 連線結束（含網路中斷）時代送 end 給主播 |
 | 26 | `static/i18n.js` | 新增 | 804–860 | 新介面文字：英文／德文／馬來文 |
 | 27 | `static/i18n.js` | 新增 | 894–895 | 聊天室提示模板「使用互動 [特效名稱]」 |
-| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、71–88、116–118、122–141 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
+| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、71–88、125–127、131–150 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
 | 29 | `YANXI_EDIT_LOG.md` | 新增（新檔案） | 全檔 | 本修改紀錄 |
 
 **停用的既有功能：無。** 本次沒有停用或移除任何既有函式、事件監聽器、UI、CSS 或功能邏輯；被修改的 6 行既有內容（#4、#6、#12、#17、#22 的程式碼，以及 #28 的 README 表格列）原文皆以註解保留在修改處附近。
@@ -533,29 +533,29 @@ if p_type not in {
 | 35 | `main.py` | 新增 | 670–677 | `serverReceivedAt`；start／end／clear 回覆 `interactive_ack` |
 | 36 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 251–277 | `faceAnchor` 可用歷史影格 landmarks |
 | 37 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 397–409 | Pose 建立時隔離舊版 Face Mesh 全域 `Module` |
-| 38 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1048–1074 | 塗鴉點以觀眾看到的影格錨定（含暫存重播） |
-| 39 | `static/interactive-effects.js` | 新增 | 1133–1136 | 主播端驗證後保留 `seq`、`serverReceivedAt`、`viewLagMs` |
-| 40 | `static/interactive-effects.js` | 新增＋**修改** | 1169–1227 | 排序／重複／過期／重播保護、影格對齊目標、按住鎖定 |
-| 41 | `static/interactive-effects.js` | 新增 | 1238–1239 | 已結束 session 記錄（防重播） |
-| 42 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1269–1288 | 灌酒目標點與嘴巴／臉／身體分類 |
-| 43 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1383–1388 | 捏捏頭手掌位置 |
-| 44 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1422–1425 | Emoji 落點 |
-| 45 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1527–1530 | Emoji 準心位置 |
-| 46 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1551–1555 | 動畫 dt 上限 0.1 → 0.25 秒 |
-| 47 | `static/interactive-effects.js` | 新增 | 1615–1624 | `isolateLegacyModule`；隔離期間暫停 Face Mesh 推論 |
-| 48 | `static/interactive-effects.js` | 新增 | 1634–1635 | 重設時清除影格歷史 |
-| 49 | `static/interactive-effects.js` | 新增 | 1763–1764、1777–1778 | 觀眾端開始／停止追蹤主播影片影格 |
-| 50 | `static/interactive-effects.js` | 新增 | 1803–1804 | 封包附上 `viewLagMs` |
-| 51 | `static/interactive-effects.js` | **停用**＋修改 | 1834–1836、1851–1854、1901–1903 | 停用本機預覽筆跡與丟出動畫 |
-| 52 | `static/interactive-effects.js` | 新增 | 1933–2280 | 同步模組：影格歷史、時鐘、對齊、`ViewLag`、診斷、面板、影格標記、背景處理、合成包裝 |
-| 53 | `static/interactive-effects.js` | 新增 | 2296–2297、2300 | 啟動診斷面板與主播背景處理 |
-| 54 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2319–2322 | 對外 `composeHostFrame` 指向包裝版本 |
-| 55 | `static/interactive-effects.js` | 新增 | 2344–2352 | `noteRtt`、`onAck`、`syncDiagnostics`、`debug` |
+| 38 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1101–1127 | 塗鴉點以觀眾看到的影格錨定（含暫存重播） |
+| 39 | `static/interactive-effects.js` | 新增 | 1186–1189 | 主播端驗證後保留 `seq`、`serverReceivedAt`、`viewLagMs` |
+| 40 | `static/interactive-effects.js` | 新增＋**修改** | 1222–1280 | 排序／重複／過期／重播保護、影格對齊目標、按住鎖定 |
+| 41 | `static/interactive-effects.js` | 新增 | 1291–1292 | 已結束 session 記錄（防重播） |
+| 42 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1322–1341 | 灌酒目標點與嘴巴／臉／身體分類 |
+| 43 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1446–1451 | 捏捏頭手掌位置 |
+| 44 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1496–1499 | Emoji 落點 |
+| 45 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1609–1612 | Emoji 準心位置 |
+| 46 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1637–1641 | 動畫 dt 上限 0.1 → 0.25 秒 |
+| 47 | `static/interactive-effects.js` | 新增 | 1701–1710 | `isolateLegacyModule`；隔離期間暫停 Face Mesh 推論 |
+| 48 | `static/interactive-effects.js` | 新增 | 1720–1721 | 重設時清除影格歷史 |
+| 49 | `static/interactive-effects.js` | 新增 | 1849–1850、1863–1864 | 觀眾端開始／停止追蹤主播影片影格 |
+| 50 | `static/interactive-effects.js` | 新增 | 1889–1890 | 封包附上 `viewLagMs` |
+| 51 | `static/interactive-effects.js` | **停用**＋修改 | 1920–1922、1937–1940、1987–1989 | 停用本機預覽筆跡與丟出動畫 |
+| 52 | `static/interactive-effects.js` | 新增 | 2019–2377 | 同步模組：影格歷史、時鐘、對齊、`ViewLag`、診斷、面板、影格標記、背景處理、合成包裝 |
+| 53 | `static/interactive-effects.js` | 新增 | 2393–2394、2397 | 啟動診斷面板與主播背景處理 |
+| 54 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2416–2419 | 對外 `composeHostFrame` 指向包裝版本 |
+| 55 | `static/interactive-effects.js` | 新增 | 2441–2449 | `noteRtt`、`onAck`、`syncDiagnostics`、`debug` |
 | 56 | `static/interactive-effects.css` | **停用**＋新增 | 90–103 | 停用游標傾斜／丟出動畫；按住時隱藏圖示；診斷面板樣式 |
 | 57 | `index.html` | **修改**（原碼保留為註解） | 855–857、996–998 | 互動特效 CSS／JS 快取版本號 |
-| 58 | `index.html` | 新增 | 1498–1499 | pong 時提供 RTT |
-| 59 | `index.html` | 新增 | 1712–1716 | 處理 `interactive_ack` |
-| 60 | `index.html` | 新增 | 3544–3548 | 依賴注入：WebRTC 連線、目前送出軌道、Face Mesh 是否忙碌 |
+| 58 | `index.html` | 新增 | 1500–1501 | pong 時提供 RTT |
+| 59 | `index.html` | 新增 | 1714–1718 | 處理 `interactive_ack` |
+| 60 | `index.html` | 新增 | 3546–3550 | 依賴注入：WebRTC 連線、目前送出軌道、Face Mesh 是否忙碌 |
 | 61 | `README.md` | 新增 | 90–91 | AR 特效同步架構與開發模式說明 |
 | 62 | `YANXI_EDIT_LOG.md` | 新增 | 全檔 | 本章 |
 
@@ -757,30 +757,30 @@ if p_type not in {
 | # | 修改檔案 | 修改類型 | 位置（目前行號） | 摘要 |
 |---|---|---|---|---|
 | 63 | `static/host-frame-pump.js` | 新增（新檔案） | 全檔 | `LiveCastFramePump`：攝影機影格驅動合成、24 FPS 節流、背壓、`captureStream(0)`＋`requestFrame()`、看門狗、統計 |
-| 64 | `static/independent-media-v43.js` | 新增 | 36–37 | 關閉攝影機時停止影格驅動 |
-| 65 | `static/independent-media-v43.js` | 新增 | 56–57 | 取得 `LiveCastFramePump` |
-| 66 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 58–66 | `drawCameraFrame(now, pumped)`：影格驅動時不排 rAF |
-| 67 | `static/independent-media-v43.js` | 新增 | 76–77 | 合成完成後 `pump.composed(now)`（送出這一格） |
-| 68 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 79–86 | 輸出串流改由 pump 建立；啟動影格驅動；不支援時才排 rAF |
-| 69 | `static/independent-media-v43.js` | 新增 | 113–114 | 包裝 `stopStreamLocally`，停止串流時停止影格驅動 |
+| 64 | `static/independent-media-v43.js` | 新增 | 50–51 | 關閉攝影機時停止影格驅動 |
+| 65 | `static/independent-media-v43.js` | 新增 | 72–73 | 取得 `LiveCastFramePump` |
+| 66 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 74–82 | `drawCameraFrame(now, pumped)`：影格驅動時不排 rAF |
+| 67 | `static/independent-media-v43.js` | 新增 | 98–99 | 合成完成後 `pump.composed(now)`（送出這一格） |
+| 68 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 101–110 | 輸出串流改由 pump 建立；啟動影格驅動；不支援時才排 rAF |
+| 69 | `static/independent-media-v43.js` | 新增 | 137–138 | 包裝 `stopStreamLocally`，停止串流時停止影格驅動 |
 | 70 | `index.html` | **修改**（原碼保留為註解） | 998–1000 | `interactive-effects.js` 快取版本號 |
-| 71 | `index.html` | 新增 | 1001–1002 | 載入 `host-frame-pump.js` |
-| 72 | `index.html` | **修改**（原碼保留為註解） | 3190–3194 | `selectedCameraVideoTrack`：合成運作中一律送合成畫面 |
-| 73 | `index.html` | **修改**（原碼保留為註解） | 3224–3253 | `visibilitychange`：影格驅動時不停止、不重畫畫布 |
-| 74 | `index.html` | 新增 | 3254–3260 | 合成中斷／恢復時重新選擇送出的影像 |
-| 75 | `index.html` | **修改**（原碼保留為註解） | 3560–3562 | `independent-media-v43.js` 快取版本號 |
+| 71 | `index.html` | 新增 | 1003–1004 | 載入 `host-frame-pump.js` |
+| 72 | `index.html` | **修改**（原碼保留為註解） | 3192–3196 | `selectedCameraVideoTrack`：合成運作中一律送合成畫面 |
+| 73 | `index.html` | **修改**（原碼保留為註解） | 3226–3255 | `visibilitychange`：影格驅動時不停止、不重畫畫布 |
+| 74 | `index.html` | 新增 | 3256–3262 | 合成中斷／恢復時重新選擇送出的影像 |
+| 75 | `index.html` | **修改**（原碼保留為註解） | 3562–3564 | `independent-media-v43.js` 快取版本號 |
 | 76 | `static/interactive-effects.js` | 新增 | 82–84 | `backgroundCompositing()` |
 | 77 | `static/interactive-effects.js` | 新增 | 420–421 | `Body.tick` 記錄執行時間 |
 | 78 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 423–426 | `Body.tick`：背景合成中仍推論人體分割 |
 | 79 | `static/interactive-effects.js` | 新增 | 450–457 | `Body.kick(now)`：由合成影格推動人體分割 |
-| 80 | `static/interactive-effects.js` | 新增 | 2176–2177 | 診斷面板加入背景執行資訊 |
-| 81 | `static/interactive-effects.js` | 新增 | 2185–2186 | `onHostVisibility`：背景合成中不結束互動 |
-| 82 | `static/interactive-effects.js` | 新增 | 2191–2199 | `onCompositeStalled()` |
-| 83 | `static/interactive-effects.js` | 新增 | 2201–2268 | `BG` 背景執行與影像輸出診斷、`bgPanelText()` |
-| 84 | `static/interactive-effects.js` | 新增 | 2269–2271 | 包裝 `Body.onResult` 計算人體分割推論次數 |
-| 85 | `static/interactive-effects.js` | 新增 | 2281–2283 | 每次合成呼叫 `Body.kick`、`BG.onCompose` |
-| 86 | `static/interactive-effects.js` | 新增 | 2298–2299 | `BG.start()` |
-| 87 | `static/interactive-effects.js` | 新增 | 2348–2350 | 對外 `backgroundDiagnostics`、`onCompositeStalled` |
+| 80 | `static/interactive-effects.js` | 新增 | 2262–2263 | 診斷面板加入背景執行資訊 |
+| 81 | `static/interactive-effects.js` | 新增 | 2271–2272 | `onHostVisibility`：背景合成中不結束互動 |
+| 82 | `static/interactive-effects.js` | 新增 | 2277–2285 | `onCompositeStalled()` |
+| 83 | `static/interactive-effects.js` | 新增 | 2287–2354 | `BG` 背景執行與影像輸出診斷、`bgPanelText()` |
+| 84 | `static/interactive-effects.js` | 新增 | 2355–2357 | 包裝 `Body.onResult` 計算人體分割推論次數 |
+| 85 | `static/interactive-effects.js` | 新增 | 2378–2380 | 每次合成呼叫 `Body.kick`、`BG.onCompose` |
+| 86 | `static/interactive-effects.js` | 新增 | 2395–2396 | `BG.start()` |
+| 87 | `static/interactive-effects.js` | 新增 | 2445–2447 | 對外 `backgroundDiagnostics`、`onCompositeStalled` |
 | 88 | `README.md` | 新增＋**修改**（原碼保留為註解） | 22、76、83–85、93–100 | 專案結構、現行檔案對照表（直播間列）、遮擋架構／診斷／平台限制 |
 | 89 | `YANXI_EDIT_LOG.md` | 新增 | v57.3 章 | 本章 |
 
@@ -942,3 +942,202 @@ if p_type not in {
 
 > 每項測試中主播端 `stalls` 皆為 0。各測試在不同房間連線下執行，結果檔保存在本機暫存資料夾（未納入版控）。
 > 尚未完成：Safari、Firefox、iOS、Android 實機，以及真實攝影機（含真人 3D 轉頭）。Firefox／Safari 不支援 `MediaStreamTrackProcessor`，依程式邏輯會走原本路徑（未實測）。
+
+---
+
+# v57.4 — 貼圖、特效文字、使用者名稱標籤左右顛倒修正
+
+> 以下為方向修正（以 commit `159c9af` 為基準）的全部修改。標記一律為 `edit by yanxi - 新增（v57.4 方向修正）`，或 `edit by yanxi - 原始程式碼（v57.4 修改前，保留備查）` ＋ `edit by yanxi - 修改後的程式碼（v57.4 方向修正）`。沒有刪除任何程式碼，也沒有移除任何功能。四種 AR 特效與六種禮物的行為不變（禮物程式沒有修改）。本次沒有修改任何 JSON 檔案。
+
+## v57.4-0. 原因（追蹤程式碼並實測，不是推測）
+
+鏡像發生在**顯示層的 CSS**，不在畫布繪製流程裡：
+
+- `static/independent-media-v43.js` 第 7 行（修改前）注入樣式 `#localOutputCanvas, .stream-card:not(.screen-share-card) > video { transform: scaleX(-1) }`。
+- `localOutputCanvas` 是主播端唯一的合成畫布。以下內容全部畫在這張畫布上，再由 `captureStream` 送進 WebRTC：
+  - 攝影機與濾鏡；
+  - AR 特效：擬聲字 `SPLAT!` 等、`drawLabel` 名稱標籤、Emoji、捏捏頭手掌、`Hic!`。
+- 這條 CSS 規則造成：
+  1. **主播預覽**：整張畫布被水平翻轉，畫布內所有文字、Emoji、名稱標籤都左右顛倒。使用者截圖中的 `SPLAT!` 與「122」就是這個原因。
+  2. **觀眾端**：同一條規則也套在遠端攝影機 `<video>` 上。觀眾看到的主播畫面一樣是鏡像，文字一樣顛倒。換句話說，修改前觀眾端並不是「正常畫面」，而是被 CSS 鏡像過的畫面。
+  3. **WebRTC 實際送出的影像**（畫布本身）方向正確：文字正常，攝影機是真實方向。
+
+已檢查、但不是原因的項目：
+
+| 檢查項目 | 結果 |
+|---|---|
+| 畫布 `scale`／`translate`／`setTransform`／`save`／`restore` | 所有變形都包在 `save()`／`restore()` 內，沒有任何 `scale(-1, 1)`，也沒有雙重鏡像 |
+| 名稱標籤是否繼承父元素鏡像 | 直播卡 DOM 標籤（`.stream-label`，例如「occhost22aa（主講人）」）不在被鏡像的元素裡，方向一直正確。截圖中的「122」不是 DOM 標籤，而是畫布上的 `drawLabel`（送出者名稱），所以跟著畫布一起被翻轉 |
+| 禮物特效（`gift-effects-v2`） | DOM 舞台掛在 `.video-container`，不在被鏡像的元素裡。實測禮物節點的祖先沒有任何負 `scaleX` |
+| 預覽與 WebRTC 是否不同邏輯 | 修改前兩者是同一張畫布，只差在 CSS 顯示；觀眾端套用的是同一條 CSS 規則 |
+| 觀眾點擊座標 | `Viewer.mapPointer` 以 `getComputedStyle(video).transform` 自動偵測鏡像並反轉 x。移除鏡像後偵測結果自動變為「未鏡像」，不需修改，實測灌酒仍正確判定為嘴巴 |
+
+## v57.4-1. 方案評估
+
+| 方案 | 評估 | 結論 |
+|---|---|---|
+| 在文字、貼圖上再套一次 `scaleX(-1)` 抵銷 CSS 鏡像 | WebRTC 送出的畫面裡文字會變成反的；任何不套 CSS 鏡像的地方（錄影、日後的客戶端）都會顯示反字；觀眾看到的主播仍是鏡像 | 不採用（需求也明確禁止） |
+| 只移除 CSS 鏡像 | 主播與觀眾都看到真實方向、文字正常，但主播失去自拍鏡像 | 保留為選項：網址加 `?ixmirror=0` |
+| 翻轉整個主播畫面（改送鏡像影像給觀眾） | 違反「不要讓觀眾端的正常畫面變成鏡像」 | 不採用 |
+| **自拍預覽與 WebRTC 輸出分開（採用）** | 輸出畫布保持真實方向（觀眾看到的就是它）；主播另有一張自拍預覽畫布，攝影機鏡像，文字／Emoji／標籤以正確方向補畫 | **採用** |
+
+## v57.4-2. 架構：攝影機鏡像與貼圖方向如何分開
+
+每一格的合成順序（`composeHostFrameSynced`）：
+
+1. `Glyphs.clear()`。
+2. 既有 `composeHostFrame` 照原順序繪製：攝影機 → 頭部形變／人物晃動 → 濾鏡 → 污漬、塗鴉、酒液、泡泡、星星、酒瓶。
+   - 「有閱讀方向」的圖層（文字、名稱標籤、Emoji、手掌）此時不直接畫，而是呼叫 `Glyphs.add(ctx, draw)`。
+   - `Glyphs.add` 記下當下的座標矩陣（包含人物晃動矩陣）與透明度。
+3. 如果主播看得到預覽（`document.hidden` 為 false，且網址沒有 `?ixmirror=0`），把此時的輸出畫布水平翻轉複製到 `localPreviewCanvas`。做法是 `setTransform(-1, 0, 0, 1, W, 0)` 加上 `globalCompositeOperation = 'copy'`，並包在 `save()`／`restore()` 內。
+4. `Glyphs.flush(輸出畫布, 0)`：以原本的矩陣、原本的方向繪製。結果與修改前的輸出相同，這就是送給觀眾的 WebRTC 畫面。
+5. `Glyphs.flush(預覽畫布, W)`：以 `F·m` 繪製（`F` 為水平翻轉矩陣）。`draw` 在圖案自己的原點呼叫 `unflipAt` 再翻轉一次，所以**位置與旋轉角跟著鏡像，圖案本身不翻轉**。
+6. `Glyphs.clear()`。開發模式影格標記（`?ixdebug=2`）在這之後才畫，而且只畫在輸出畫布上。
+
+| 圖層 | WebRTC 輸出／觀眾 | 主播自拍預覽 |
+|---|---|---|
+| 攝影機、濾鏡 | 真實方向 | 鏡像（自拍） |
+| 附著在臉或身體上的圖層：番茄等污漬、塗鴉、酒液、泡泡、星星、酒瓶、頭部形變 | 真實方向 | 跟著臉一起鏡像，留在臉上同一個位置 |
+| 擬聲字（`SPLAT!`、`CRACK!`、`EWW!`、`HONK!`、`SLAP!`、`BONK!`、`CLINK!`）、`Hic!` | 正常 | 位置鏡像，文字正常 |
+| 名稱標籤（`drawLabel`：送出者名稱） | 正常 | 位置鏡像，文字正常 |
+| Emoji（粒子、飛行中、準心旁圖示） | 正常 | 位置鏡像，圖案不翻轉 |
+| 捏捏頭手掌與手臂 | 正常 | 位置與頭部傾斜角鏡像，手掌圖案不翻轉 |
+| DOM：直播卡名稱標籤、禮物特效 | 正常（未改動） | 正常（未改動） |
+
+設計說明：
+
+- **送出來源**：送給觀眾的仍然只有 `localOutputCanvas` 一個來源。`localPreviewCanvas` 只顯示給主播看，不進入 WebRTC。
+- **觀眾端方向**：觀眾端移除了 CSS 鏡像，觀眾看到的主播是真實左右，不再是鏡像。
+- **臉部塗鴉**：在主播自拍預覽中，塗鴉方向與觀眾看到的相反。例如觀眾畫「7」，主播預覽看到鏡像的「7」。塗鴉是畫在臉上的，自拍預覽就像照鏡子，塗鴉要留在臉上同一個位置就必須跟著臉鏡像。觀眾與 WebRTC 輸出看到的是觀眾實際畫的方向。主播若要看到與觀眾完全相同的畫面，可在網址加 `?ixmirror=0`。
+- **效能**：預覽每格多一次 960×540 的 `drawImage`。文字、Emoji 只在畫面上有這些元素時才會重畫第二次。主播視窗被遮住（`document.hidden`）時略過預覽，v57.3 的背景合成不受影響。
+- **上限**：`Glyphs` 每格最多 400 項，避免異常情況下無限增長。
+- **舊紀錄**：本紀錄前面章節（附錄 A 的座標說明「已還原 CSS 水平鏡像」、v57.2-0 的「影像來源確認」）與 README v57.2 段落中「主播預覽就是同一個 `localOutputCanvas`」「鏡像只在顯示層（CSS）」的敘述，描述的是 v57.4 之前的狀態。現行狀態以本章為準。
+
+## v57.4-3. 修改總覽
+
+| # | 修改檔案 | 修改類型 | 位置（目前行號） | 摘要 |
+|---|---|---|---|---|
+| 90 | `static/independent-media-v43.js` | **修改**（原碼保留為註解）＋新增 | 7–21 | 移除輸出畫布與遠端影片的 CSS 鏡像；新增 `localPreviewCanvas`、`previewTarget()`、`mirrorToPreview()`、`?ixmirror=0` |
+| 91 | `static/independent-media-v43.js` | 新增 | 63–64 | 預覽畫布與輸出畫布同尺寸 |
+| 92 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 90–97 | `drawCameraFrame`：合成時傳入 `preview`；沒有特效引擎時直接翻轉複製 |
+| 93 | `static/independent-media-v43.js` | 新增 | 107–108 | 開鏡第一格也更新預覽 |
+| 94 | `static/interactive-effects.js` | 新增 | 836–856 | `Glyphs` 延後繪製佇列、`unflipAt()` |
+| 95 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 861–874 | `drawLabel` 名稱標籤改由 `Glyphs` 繪製 |
+| 96 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 970–1004 | 粒子 `emoji`、`text`（擬聲字）改由 `Glyphs` 繪製 |
+| 97 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1425–1435 | 灌酒醉意文字 `Hic!` 改由 `Glyphs` 繪製 |
+| 98 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1470–1486 | 捏捏頭手掌與手臂改由 `Glyphs` 繪製 |
+| 99 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1530–1540 | 飛行中的 Emoji（含影子）改由 `Glyphs` 繪製 |
+| 100 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1617–1621 | 準心旁的 Emoji 圖示改由 `Glyphs` 繪製 |
+| 101 | `static/interactive-effects.js` | 新增 | 2361–2372 | `composeHostFrameSynced`：清空佇列 → 合成 → 翻轉複製到預覽 → 文字畫到輸出與預覽 |
+| 102 | `index.html` | **修改**（原碼保留為註解） | 1000–1002 | `interactive-effects.js` 快取版本號 `57-9` → `57-10` |
+| 103 | `index.html` | **修改**（原碼保留為註解） | 3564–3566 | `independent-media-v43.js` 快取版本號 `57-2` → `57-3` |
+| 104 | `README.md` | 新增 | 102–109 | 畫面方向（v57.4）說明 |
+| 105 | `YANXI_EDIT_LOG.md` | 新增＋行號更新 | v57.4 章 | 本章；並依目前檔案重新計算前面各章的「位置（目前行號）」欄 |
+
+## v57.4-4. 各項修改明細
+
+### #90 CSS 鏡像與自拍預覽畫布（`independent-media-v43.js`，修改＋新增）
+- 原始程式碼（保留為註解）：樣式 `#localOutputCanvas,.stream-card:not(.screen-share-card) > video{transform:scaleX(-1)}` 加上螢幕分享與靜音按鈕樣式。
+- 新程式碼：
+  - `previewMirror`：網址 `?ixmirror=0` 時為 `false`。
+  - 樣式改為只隱藏其中一張畫布：預設隱藏 `#localOutputCanvas`，主播看 `#localPreviewCanvas`；`?ixmirror=0` 時相反。螢幕分享與靜音按鈕的樣式保持原樣。
+  - 建立 `localPreviewCanvas`，插在 `localOutputCanvas` 後面，套用相同的既有 `.stream-card canvas` 樣式。
+  - `previewTarget()`：主播看得到預覽時回傳 `{ ctx, canvas, copy }`，否則回傳 `null`。
+  - `mirrorToPreview(W, H)`：`save` → `setTransform(-1, 0, 0, 1, W, 0)` → `copy` 合成模式 `drawImage(localOutputCanvas)` → `restore`。
+- 原因：自拍預覽與 WebRTC 輸出方向分開管理；觀眾端不再鏡像。
+- 影響：
+  - 觀眾看到的主播由鏡像變成真實方向。
+  - 主播看到的仍是自拍鏡像，但文字方向正確。
+  - 輸出畫布 `display: none` 不影響 `captureStream`：`?ixpump=0` 實測仍有 22.5 FPS。
+
+### #91 預覽畫布尺寸（新增）
+- 新內容：開鏡設定輸出畫布尺寸後，`localPreviewCanvas` 設成相同的寬高。
+
+### #92 `drawCameraFrame` 合成（修改）
+- 原始程式碼（保留為註解）：
+  - `if(ix)ix.composeHostFrame({...,drawFilter});`
+  - `else{localCtx.drawImage(localVideo,0,0,W,H);drawFilter();}`
+- 新程式碼：
+  - `const preview=previewTarget();`
+  - 有特效引擎時，`composeHostFrame` 多傳 `preview`；
+  - 沒有特效引擎時，畫完後直接 `preview.copy()`（沒有文字可補畫）。
+
+### #93 開鏡第一格（新增）
+- 新內容：開鏡時輸出畫布先畫第一格，接著立即更新預覽，避免預覽空白一格。
+
+### #94 `Glyphs` 與 `unflipAt`（新增）
+- `Glyphs.add(ctx, draw)`：記下 `ctx.getTransform()` 與 `ctx.globalAlpha`，最多 400 項。
+- `Glyphs.flush(ctx, mirrorWidth)`：
+  - 每項都在 `save()`／`restore()` 內執行；
+  - `setTransform(F ? F·m : m)` 後呼叫 `draw(ctx, unflip)`；
+  - 例外由既有的 `logOnce` 記錄，不中斷串流。
+- `unflipAt(ctx, unflip)`：只在預覽時，於圖案原點執行 `scale(-1, 1)`。
+
+### #95～#100 有閱讀方向的圖層（修改）
+- 原始程式碼全部保留為註解。
+- 新程式碼的繪製內容（字型、顏色、外框、大小、位置、旋轉、擠壓、透明度）與原本相同。只有兩點不同：
+  - 改以圖案中心或基準點為原點畫出；
+  - 經過 `Glyphs.add`，由 #101 在每格最後繪製。
+- 涵蓋：
+  - #95 `drawLabel`：所有送出者名稱標籤，包含灌酒、捏捏頭、Emoji 瞄準、塗鴉。
+  - #96 粒子 `emoji`、`text`（命中後的擬聲字）。
+  - #97 `Hic!`。
+  - #98 捏捏頭手掌與手臂。
+  - #99 飛行中的 Emoji 與其影子。
+  - #100 準心旁的 Emoji 圖示（準心圓圈左右對稱，維持原樣）。
+- 輸出畫布上的圖層順序：這些圖層改為在每格最後才畫，所以永遠在同一格其他特效的上層。原本也大多是最後幾個繪製的圖層，實測畫面沒有可見差異。
+
+### #101 `composeHostFrameSynced`（新增）
+- 新內容：
+  - `Glyphs.clear()`；
+  - `composeHostFrame(o)`；
+  - `o.preview` 存在時 `copy()`（例外由 `logOnce` 記錄）；
+  - `Glyphs.flush(o.ctx, 0)`；
+  - `o.preview` 存在時 `Glyphs.flush(o.preview.ctx, o.width)`；
+  - `Glyphs.clear()`。
+- 之後的診斷、影格標記、`Body.kick`、`BG.onCompose` 不變。
+
+### #102、#103 `index.html` 快取版本號（修改）
+- `interactive-effects.js?v=57-9` → `57-10`；`independent-media-v43.js?v=57-2` → `57-3`。原始 `<script>` 以 `<!-- -->` 保留。
+
+### #104 `README.md`（新增）
+- 新增「畫面方向（v57.4）」段落：原因、輸出與預覽的分工、塗鴉在自拍預覽中的方向、`?ixmirror=0`、測試摘要。
+- 這段明確取代 v57.2 段落中「主播預覽就是同一個 `localOutputCanvas`」的敘述。原段落保持不變。
+
+### #105 `YANXI_EDIT_LOG.md`
+- 新增本章。
+- 依目前檔案重新計算所有表格的「位置（目前行號）」欄，因為本次修改使 `interactive-effects.js`、`independent-media-v43.js`、`index.html` 的行號往後移。
+- #4 的範圍結尾改為新的 `else{...if(preview)preview.copy();}` 那一行。
+
+## v57.4-5. 測試結果
+
+測試方式：
+- 與 v57.3 相同的實機環境：Chrome 158、Windows 11。
+- 主播、觀眾 A、觀眾 B 是三個獨立的 Chrome 程序，透過真實 WebSocket 與 WebRTC 連線。
+- 主播使用假鏡頭：MediaPipe 範例人像，左右擺動並傾斜。這不是真人，也不是 3D 轉頭。
+- 觀眾 A 以 CDP 送出真實滑鼠事件。觀眾 B 送出與正式客戶端相同格式的 WebSocket 封包。
+- 主播與觀眾 A 左右並排，兩個視窗同時可見。
+- 比對方式：
+  - 在**同一次合成呼叫**中同時擷取主播輸出畫布與自拍預覽畫布。
+  - 觀眾 A 擷取實際解碼的 WebRTC 影格（960×540）。
+- 「字形遮罩 IoU」：取文字或 Emoji 本身顏色的像素遮罩，計算兩張畫面在對應位置的重疊率。1 為完全相同；若預覽中的圖案是左右顛倒的，「同方向」的分數會明顯低於「顛倒」的分數。
+
+| # | 測試項目 | 結果 | 判定 |
+|---|---|---|---|
+| 1 | 主播自拍預覽 | 主播頁實際顯示的是 `localPreviewCanvas`，`localOutputCanvas` 為 `display: none`。兩者版面樣式相同（`object-fit: contain`、圓角、尺寸 479×445）。攝影機為鏡像。擬聲字 `SPLAT! 122` 在預覽中位於鏡像位置、方向正常：字形遮罩 IoU 同方向 0.993，若顛倒則為 0.62。魚 Emoji 同方向 0.983，若顛倒則為 0.67 | 通過 |
+| 2 | 觀眾端 | 觀眾 A、B 的主播 `<video>` 計算後的 `transform` 為 `none`。觀眾 A 影格與主播輸出的平均像素差為 2.7～13，與鏡像後輸出的差為 47～57，代表觀眾看到真實方向。唯一例外是第一次灌酒擷取：影像快速擺動，觀眾影格落後，差值為 30.7，仍小於鏡像的 47.8；重測為 5.1。文字 IoU：輸出同位置 0.959，鏡像位置 0.0 | 通過 |
+| 3 | 灌酒 | 觀眾 A 用真實滑鼠按住嘴巴 5 秒。主播端判定 `mode: mouth`，座標與嘴巴相差在 0.03 以內。名稱標籤在輸出、預覽、觀眾三個畫面都可正常閱讀。酒瓶與酒液在自拍預覽中跟著臉鏡像 | 通過 |
+| 4 | 捏捏頭手掌 | 觀眾 B 持續 4.5 秒。在預覽中，手掌、手臂與「🖐️ 名稱」標籤位於鏡像後的頭頂，圖案與文字不顛倒。觀眾端與輸出一致 | 通過 |
+| 5 | 臉部塗鴉 | 觀眾 A 用真實滑鼠畫「7」。觀眾端與輸出相同，是觀眾實際畫的方向。自拍預覽中跟著臉鏡像（設計行為，見 v57.4-2） | 通過 |
+| 6 | Emoji 攻擊 | 觀眾 A 選魚瞄準，觀眾 B 丟番茄。準心旁的 Emoji 與名稱標籤方向正常。命中後 `SPLAT!` 在輸出與預覽中方向都正常，番茄污漬跟著臉鏡像 | 通過 |
+| 7 | 禮物 | 觀眾 A 送出「玫瑰花」。主播與觀眾都顯示花瓣與「送出 玫瑰花」橫幅，方向正常。兩端各 6 個禮物 DOM 節點，祖先都沒有鏡像 `transform`。禮物程式沒有修改 | 通過 |
+| 8 | 使用者名稱標籤 | 畫布上的名稱標籤（`drawLabel`）在預覽、輸出、觀眾三處都可正常閱讀。直播卡 DOM 標籤本來就正常，未改動 | 通過 |
+| 9 | 主播與觀眾同時 | 主播與觀眾 A 左右並排、同時可見。觀眾畫面與輸出一致，兩邊的文字、標籤、Emoji、手掌方向一致 | 通過 |
+| — | `?ixmirror=0` | 預覽畫布隱藏，主播看到的就是輸出畫面，與觀眾相同 | 通過 |
+| — | `?ixpump=0`（舊的 rAF＋`captureStream(24)`） | 輸出畫布為 `display: none` 時仍正常串流：觀眾端 22.5 FPS；預覽持續更新 | 通過 |
+| — | 主播視窗被完全蓋住（v57.3 回歸測試） | 主播視窗被 Win32 z-order 覆蓋 100%，`visibilityState` 為 `hidden`。觀眾端 24 FPS，畫面含特效文字且方向正常。主播視窗恢復可見後，預覽立即更新 | 通過 |
+| — | 例外 | 全部測試後，主播端 `Host.errorLogged` 為 `false`，合成過程沒有拋出例外 | 通過 |
+
+> 失敗項目：無。
+> 測試輸出（截圖、比對數據）保存在本機暫存資料夾，未納入版控。
+> 尚未完成：真實攝影機與真人測試、手機實機測試、Firefox 與 Safari。程式使用的 `getTransform()`、`DOMMatrix.multiply()`、`setTransform(DOMMatrix)` 在現行主流瀏覽器都有支援，但這三種環境沒有實測。

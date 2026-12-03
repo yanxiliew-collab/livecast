@@ -99,6 +99,15 @@ uvicorn main:app --reload --port 8000
 > - **第一次使用特效時的停頓**：第一次載入人體分割模型（GPU）會佔用主執行緒約 6.5～7.5 秒（沒有著色器快取時實測，與視窗是否被遮住無關）。這段期間合成會暫停、送出影格變少；之後恢復正常。
 > - **需要保證背景直播時的替代方案**：主播用 Document Picture-in-Picture 小視窗保持可見；包成 Electron 等桌面應用程式（`backgroundThrottling: false`）；專用直播電腦以 `--disable-backgrounding-occluded-windows` 啟動 Chrome；或改成伺服器端合成。
 
+<!-- edit by yanxi - 新增（v57.4 方向修正）：自拍預覽與 WebRTC 輸出方向分開 -->
+> **畫面方向（v57.4）**：舊版用 CSS `transform: scaleX(-1)` 同時鏡像主播的合成畫布與觀眾端的主播影片，畫在畫布上的特效文字（`SPLAT!` 等）、送出者名稱標籤與 Emoji 因此在主播與觀眾畫面上都左右顛倒，觀眾看到的主播也是鏡像。現在不再用 CSS 鏡像任何畫面，自拍預覽與輸出方向分開管理：
+>
+> - **WebRTC 輸出／觀眾**：`localOutputCanvas` 是真實方向，文字、名稱標籤、Emoji、捏捏頭手掌都是正常方向；觀眾看到的主播是真實左右。
+> - **主播自拍預覽**：主播看到的是另一個 `localPreviewCanvas`（`localOutputCanvas` 改為隱藏，只負責輸出）。每次合成時，先把攝影機、濾鏡與附著在臉上的特效（污漬、塗鴉、酒液、酒瓶、泡泡）水平翻轉複製到預覽，再把文字／名稱標籤／Emoji／手掌補畫上去：只鏡像位置與角度，圖案本身不翻轉。這取代 v57.2 所說「主播預覽就是同一個 `localOutputCanvas`」；送給觀眾的仍然只有 `localOutputCanvas` 一個來源。
+> - **臉部塗鴉**：塗鴉畫在臉上，自拍預覽像照鏡子一樣跟著臉鏡像；觀眾看到的是實際畫的方向。
+> - **網址參數**：`&ixmirror=0` 關閉自拍鏡像，主播直接看到與觀眾相同的畫面。主播視窗被遮住時不繪製預覽（不影響 v57.3 的背景合成）。
+> - **測試**（v57.4）：主播自拍預覽、觀眾 A 實際收到的 WebRTC 影格與輸出畫布同格比對；四種 AR 特效、名稱標籤、禮物、`ixmirror=0`、`ixpump=0`、主播視窗被完全蓋住皆通過。詳見 `YANXI_EDIT_LOG.md` v57.4 章。
+
 **以下為舊版保留檔案（未被 `index.html` 或 `lobby.html` 載入，請勿修改）：**
 - `static/gift-effects.js`、`static/gift-effects.css`（已由 `gift-effects-v2.*` 取代）
 - `static/lobby-settings-v39.js`（已由 `lobby-settings-v54.js` 取代）

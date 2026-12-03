@@ -2368,7 +2368,11 @@
         const pv = o.preview || null;
         if (pv) { try { pv.copy(); } catch (error) { logOnce(error); } }
         Glyphs.flush(o.ctx, 0);
-        if (pv) Glyphs.flush(pv.ctx, o.width);
+        // edit by yanxi - 原始程式碼（v57.5 修改前，保留備查）：預覽一律是鏡像
+        // if (pv) Glyphs.flush(pv.ctx, o.width);
+        // edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關）：主播關閉「自拍鏡像」時（pv.mirror === false），
+        //   預覽是輸出的原樣複本，文字／Emoji 也照輸出的位置與方向畫；未提供 mirror 時維持鏡像（與 v57.4 相同）
+        if (pv) Glyphs.flush(pv.ctx, pv.mirror === false ? 0 : o.width);
         Glyphs.clear();
         Diag.framesComposed++; Diag.frameNo = (Diag.frameNo + 1) & 1023; Diag.lastFrameAt = o.now;
         if (Host.w && Face.display && Face.conf > 0 && Host.hasState(o.now)) FaceHist.push(o.now, Face.display, Face.conf);

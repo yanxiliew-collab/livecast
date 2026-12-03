@@ -858,6 +858,13 @@ malayDictionary.set('連線中…', 'Menyambung…');
  ['訪客只能觀看直播，請登入或註冊後再使用 AR 互動特效。','Guests can only watch. Sign in or create an account to use AR interactive effects.','Gäste können nur zusehen. Melde dich an oder registriere dich, um AR-Interaktionseffekte zu nutzen.','Tetamu hanya boleh menonton. Log masuk atau daftar untuk menggunakan kesan interaktif AR.'],
  ['互動太頻繁，請稍候再試。','Too many interactions. Please wait a moment.','Zu viele Interaktionen. Bitte kurz warten.','Terlalu banyak interaksi. Sila tunggu sebentar.']
 ].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
+// edit by yanxi - 新增（v57.5 自拍鏡像開關）：開關名稱、說明與切換提示（另立陣列加入，不改動原陣列內容）
+[
+ ['自拍鏡像','Mirror Selfie Preview','Selfie-Vorschau spiegeln','Cermin Pratonton Swafoto'],
+ ['開啟後，只有你自己看到的攝影機預覽會左右鏡像，觀眾看到的畫面不受影響。','Only your own camera preview is mirrored. Viewers see the normal video.','Nur deine eigene Kameravorschau wird gespiegelt. Zuschauer sehen das normale Video.','Hanya pratonton kamera anda sendiri dicerminkan. Penonton melihat video biasa.'],
+ ['自拍鏡像已開啟：只有你自己看到的攝影機預覽會左右鏡像，觀眾看到的畫面不受影響。','Mirror Selfie Preview is on: only your own camera preview is mirrored. Viewers see the normal video.','Selfie-Vorschau wird gespiegelt: Nur deine eigene Kameravorschau ist gespiegelt. Zuschauer sehen das normale Video.','Cermin Pratonton Swafoto dihidupkan: hanya pratonton kamera anda sendiri dicerminkan. Penonton melihat video biasa.'],
+ ['自拍鏡像已關閉：你的攝影機預覽恢復正常方向，觀眾看到的畫面不受影響。','Mirror Selfie Preview is off: your camera preview shows the normal direction. Viewers see the normal video.','Selfie-Vorschau wird nicht gespiegelt: Deine Kameravorschau zeigt wieder die normale Richtung. Zuschauer sehen das normale Video.','Cermin Pratonton Swafoto dimatikan: pratonton kamera anda kembali ke arah biasa. Penonton melihat video biasa.']
+].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
 const dictionaries = {en: dictionary, de: germanDictionary, ms: malayDictionary};
 const reverse = new Map([...dictionary, ...germanDictionary, ...malayDictionary].map(([zh,value])=>[value,zh]));
 let lang;

@@ -12,13 +12,87 @@
  //   2) 主播自拍預覽：另一個 localPreviewCanvas，每格把輸出畫面水平翻轉複製過來，再由 LiveCastInteractive 以正確方向補畫文字／Emoji
  //      （只鏡像位置，不翻轉圖案）。網址加 ?ixmirror=0 時不做自拍鏡像，主播直接看輸出畫面。
  const previewMirror=(()=>{try{return new URLSearchParams(location.search).get('ixmirror')!=='0';}catch(_){return true;}})();
- const style=document.createElement('style');style.textContent=(previewMirror?'#localOutputCanvas{display:none}':'#localPreviewCanvas{display:none}')+'#screenShareBtn{position:static!important;inset:auto!important;flex:0 0 40px;width:40px;height:40px}#muteBtn[aria-pressed="false"]{opacity:.7}';document.head.append(style);
+ // edit by yanxi - 原始程式碼（v57.5 修改前，保留備查）：?ixmirror=0 時改顯示輸出畫布（鏡像只能靠網址參數關閉）
+ // const style=document.createElement('style');style.textContent=(previewMirror?'#localOutputCanvas{display:none}':'#localPreviewCanvas{display:none}')+'#screenShareBtn{position:static!important;inset:auto!important;flex:0 0 40px;width:40px;height:40px}#muteBtn[aria-pressed="false"]{opacity:.7}';document.head.append(style);
+ // edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關）：主播一律看 localPreviewCanvas（是否鏡像由「自拍鏡像」開關決定），
+ //   localOutputCanvas 只負責 WebRTC 輸出、永遠隱藏；?ixmirror=0 改為「本次載入預設關閉鏡像」（不寫入設定）
+ const style=document.createElement('style');style.textContent='#localOutputCanvas{display:none}'+'#screenShareBtn{position:static!important;inset:auto!important;flex:0 0 40px;width:40px;height:40px}#muteBtn[aria-pressed="false"]{opacity:.7}';document.head.append(style);
+ // edit by yanxi - 新增（v57.5 自拍鏡像開關）：開關樣式（沿用 action-btn 外觀；手機直向只顯示圖示與開關軌道）
+ const mirrorStyle=document.createElement('style');mirrorStyle.textContent=[
+  '.mirror-switch{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;position:relative}',
+  '.mirror-switch[hidden]{display:none!important}',
+  '.mirror-switch-icon{width:17px;height:17px;flex:0 0 17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}',
+  '.mirror-switch-icon .solid{fill:currentColor}',
+  '.mirror-switch-track{position:relative;flex:0 0 30px;width:30px;height:17px;border-radius:999px;background:rgba(148,163,184,.38);transition:background .18s}',
+  '.mirror-switch-knob{position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#e2e8f0;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .18s}',
+  '.mirror-switch.on .mirror-switch-track{background:var(--room-accent,#55d6c2)}',
+  '.mirror-switch.on .mirror-switch-knob{transform:translateX(13px);background:#fff}',
+  '.mirror-switch-hint{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}',
+  '.mirror-switch:focus-visible{outline:2px solid var(--room-accent,#55d6c2);outline-offset:2px}',
+  // edit by yanxi - 原始程式碼（v57.5 手機測試後修正前，保留備查）：直向只把開關縮小成橫向「圖示＋軌道」（58px），360～390px 手機會把「離開」擠出畫面
+  // '@media (max-width:768px) and (orientation:portrait){.mirror-switch{gap:4px;padding:0 6px!important}.mirror-switch-label{display:none}.mirror-switch-icon{width:16px;height:16px;flex-basis:16px}.mirror-switch-track{flex-basis:24px;width:24px;height:14px}.mirror-switch-knob{width:10px;height:10px}.mirror-switch.on .mirror-switch-knob{transform:translateX(10px)}}',
+  // '@media (max-width:420px) and (orientation:portrait){.mirror-switch{flex:0 0 30px;width:30px;min-width:30px;flex-direction:column;justify-content:center;gap:3px;padding:0!important}.mirror-switch-icon{width:14px;height:14px;flex:0 0 14px}.mirror-switch-track{flex:0 0 10px;width:18px;height:10px}.mirror-switch-knob{top:2px;left:2px;width:6px;height:6px}.mirror-switch.on .mirror-switch-knob{transform:translateX(8px)}.has-mirror-switch>.select-filter{flex:0 0 120px;flex-basis:120px;width:120px;min-width:120px}}',
+  // '@media (max-width:340px) and (orientation:portrait){.mirror-switch{flex-basis:28px;width:28px;min-width:28px}.has-mirror-switch>.select-filter{flex:0 0 100px;flex-basis:100px;width:100px;min-width:100px}}',
+  // edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關，手機測試後修正）：手機直向操作列原本就沒有多餘空位（濾鏡選單 112～140px 依語言而定），
+  //   開關改成與其他圖示按鈕同寬的 30px 直排「圖示在上、小開關在下」；≤420px 時開關顯示期間濾鏡選單縮為 120px（≤340px 為 100px），
+  //   用 .actions-bar.has-mirror-switch 提高優先權，才能蓋過英／德／馬來文版本的 130～140px 規則。結果：「離開」按鈕位置與加入開關前相同
+  '@media (max-width:768px) and (orientation:portrait){.mirror-switch{flex:0 0 30px;width:30px;min-width:30px;flex-direction:column;justify-content:center;gap:3px;padding:0!important}.mirror-switch-label{display:none}.mirror-switch-icon{width:14px;height:14px;flex:0 0 14px}.mirror-switch-track{flex:0 0 10px;width:18px;height:10px}.mirror-switch-knob{top:2px;left:2px;width:6px;height:6px}.mirror-switch.on .mirror-switch-knob{transform:translateX(8px)}}',
+  '@media (max-width:420px) and (orientation:portrait){.actions-bar.has-mirror-switch>.select-filter{flex:0 0 120px;flex-basis:120px;width:120px;min-width:120px}}',
+  '@media (max-width:340px) and (orientation:portrait){.mirror-switch{flex-basis:28px;width:28px;min-width:28px}.actions-bar.has-mirror-switch>.select-filter{flex:0 0 100px;flex-basis:100px;width:100px;min-width:100px}}',
+  '@media (prefers-reduced-motion:reduce){.mirror-switch-track,.mirror-switch-knob{transition:none}}'
+ ].join('');document.head.append(mirrorStyle);
  const localPreviewCanvas=document.createElement('canvas');localPreviewCanvas.id='localPreviewCanvas';localPreviewCanvas.setAttribute('aria-hidden','true');localOutputCanvas.after(localPreviewCanvas);
  const previewCtx=localPreviewCanvas.getContext('2d');
  // 預覽目標：主播看得到預覽時才繪製（視窗被遮住／分頁在背景時略過，節省效能）
- const previewTarget=()=>previewMirror&&!document.hidden&&localPreviewCanvas.width?{ctx:previewCtx,canvas:localPreviewCanvas,copy:()=>mirrorToPreview(localPreviewCanvas.width,localPreviewCanvas.height)}:null;
+ // edit by yanxi - 原始程式碼（v57.5 修改前，保留備查）：只有鏡像模式才有預覽目標
+ // const previewTarget=()=>previewMirror&&!document.hidden&&localPreviewCanvas.width?{ctx:previewCtx,canvas:localPreviewCanvas,copy:()=>mirrorToPreview(localPreviewCanvas.width,localPreviewCanvas.height)}:null;
+ // edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關）：預覽一律繪製；mirror 記錄本格是否鏡像（本格內固定，切換開關從下一格生效）
+ // edit by yanxi - 原始程式碼（v57.5 測試中修正前，保留備查）：帳號只在 controls()／按下開關時同步，開播第一格可能沿用載入時（尚未登入）的設定
+ // const previewTarget=()=>{if(document.hidden||!localPreviewCanvas.width)return null;const mirror=selfieMirror;return {ctx:previewCtx,canvas:localPreviewCanvas,mirror,copy:()=>copyToPreview(localPreviewCanvas.width,localPreviewCanvas.height,mirror)};};
+ // edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關）：每格先確認帳號（只是字串比對，帳號沒變時不讀 localStorage）
+ const previewTarget=()=>{if(document.hidden||!localPreviewCanvas.width)return null;syncMirrorOwner();const mirror=selfieMirror;return {ctx:previewCtx,canvas:localPreviewCanvas,mirror,copy:()=>copyToPreview(localPreviewCanvas.width,localPreviewCanvas.height,mirror)};};
  // 把目前的輸出畫面水平翻轉複製到預覽（攝影機、濾鏡、附著在臉上的污漬／塗鴉跟著鏡像；文字等之後另外補畫）
  function mirrorToPreview(W,H){previewCtx.save();previewCtx.setTransform(-1,0,0,1,W,0);previewCtx.globalCompositeOperation='copy';previewCtx.drawImage(localOutputCanvas,0,0,W,H);previewCtx.restore();}
+ // edit by yanxi - 新增（v57.5 自拍鏡像開關）：依開關複製到預覽。關閉鏡像時以單位矩陣原樣複製（每格整張覆蓋，不殘留上一種模式的畫面或 transform）
+ function copyToPreview(W,H,mirror){if(mirror){mirrorToPreview(W,H);return;}previewCtx.save();previewCtx.setTransform(1,0,0,1,0,0);previewCtx.globalCompositeOperation='copy';previewCtx.drawImage(localOutputCanvas,0,0,W,H);previewCtx.restore();}
+ // edit by yanxi - 新增（v57.5 自拍鏡像開關）：設定 selfieMirrorEnabled。
+ //   - 專案的帳號個人化設定只有主題（users.theme 欄位＋/api/user/theme），沒有通用的設定儲存；因此依帳號分開存在此瀏覽器的 localStorage：
+ //     鍵名 livecast_selfieMirrorEnabled:<帳號（小寫，帳號不分大小寫）>，值 'true'／'false'；未登入（訪客）使用 guest。
+ //   - 沒有既存設定、或讀取失敗（例如瀏覽器封鎖儲存空間）時一律為開啟，且不會丟出例外影響直播啟動。
+ const MIRROR_PREF='livecast_selfieMirrorEnabled';
+ const mirrorAccount=()=>{try{return authToken&&userName?String(userName).toLowerCase():'guest';}catch(_){return 'guest';}};
+ const mirrorKey=account=>MIRROR_PREF+':'+encodeURIComponent(account);
+ function readSelfieMirror(account){try{return localStorage.getItem(mirrorKey(account))!=='false';}catch(_){return true;}}
+ function saveSelfieMirror(account,on){try{localStorage.setItem(mirrorKey(account),on?'true':'false');}catch(_){}}
+ let mirrorOwner=mirrorAccount(),selfieMirror=previewMirror?readSelfieMirror(mirrorOwner):false;
+ // edit by yanxi - 新增（v57.5 自拍鏡像開關）：?ixmirror=0 讓「本次載入」維持關閉（不寫入設定），直到使用者自己按下開關
+ let mirrorUrlOff=!previewMirror;
+ // 帳號改變（登入狀態不同）時重新讀取該帳號的設定，避免沿用上一個帳號的選擇
+ // edit by yanxi - 原始程式碼（v57.5 測試中修正前，保留備查）：帳號在腳本載入後才確定時，?ixmirror=0 會被該帳號已儲存的設定蓋掉
+ // function syncMirrorOwner(){const owner=mirrorAccount();if(owner!==mirrorOwner){mirrorOwner=owner;selfieMirror=readSelfieMirror(owner);}}
+ // edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關）：切換帳號時讀取該帳號設定，但 ?ixmirror=0 仍保持本次關閉
+ function syncMirrorOwner(){const owner=mirrorAccount();if(owner!==mirrorOwner){mirrorOwner=owner;selfieMirror=mirrorUrlOff?false:readSelfieMirror(owner);renderSelfieMirror();}}
+ // edit by yanxi - 新增（v57.5 自拍鏡像開關）：畫面設定區（濾鏡選單旁）的開關；顯示條件與濾鏡選單相同（主播／連麥者開啟攝影機時）
+ const MIRROR_HINT='開啟後，只有你自己看到的攝影機預覽會左右鏡像，觀眾看到的畫面不受影響。';
+ const mirrorSwitch=document.createElement('button');mirrorSwitch.type='button';mirrorSwitch.id='selfieMirrorBtn';mirrorSwitch.className='action-btn mirror-switch';mirrorSwitch.hidden=true;
+ mirrorSwitch.setAttribute('role','switch');mirrorSwitch.setAttribute('aria-label','自拍鏡像');mirrorSwitch.setAttribute('aria-describedby','selfieMirrorHint');mirrorSwitch.title=MIRROR_HINT;
+ mirrorSwitch.innerHTML='<svg class="mirror-switch-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18" stroke-dasharray="2 2.5"/><path class="solid" d="M9.5 7 3.5 17h6z"/><path d="M14.5 7l6 10h-6z"/></svg><span class="mirror-switch-label">自拍鏡像</span><span class="mirror-switch-track" aria-hidden="true"><span class="mirror-switch-knob"></span></span><span class="mirror-switch-hint" id="selfieMirrorHint"></span>';
+ mirrorSwitch.querySelector('#selfieMirrorHint').textContent=MIRROR_HINT;
+ filterSelect.after(mirrorSwitch);
+ function renderSelfieMirror(){mirrorSwitch.setAttribute('aria-checked',String(selfieMirror));mirrorSwitch.classList.toggle('on',selfieMirror);}
+ // edit by yanxi - 原始程式碼（v57.5 手機測試後修正前，保留備查）
+ // function syncSelfieMirrorSwitch(can,cam){syncMirrorOwner();mirrorSwitch.hidden=!can||!cam;renderSelfieMirror();}
+ // edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關）：開關顯示時在操作列加上 has-mirror-switch，讓手機版縮小濾鏡選單
+ function syncSelfieMirrorSwitch(can,cam){syncMirrorOwner();mirrorSwitch.hidden=!can||!cam;mirrorSwitch.parentElement?.classList.toggle('has-mirror-switch',!mirrorSwitch.hidden);renderSelfieMirror();}
+ // 切換只改變 selfieMirror（下一格合成時套用到預覽）：不碰攝影機、PeerConnection、captureStream、臉部追蹤或互動事件
+ mirrorSwitch.addEventListener('click',()=>{
+  // edit by yanxi - 原始程式碼（v57.5 測試中修正前，保留備查）
+  // syncMirrorOwner();selfieMirror=!selfieMirror;saveSelfieMirror(mirrorOwner,selfieMirror);renderSelfieMirror();
+  // edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關）：使用者親自切換後，?ixmirror=0 的「本次關閉」即失效
+  syncMirrorOwner();mirrorUrlOff=false;selfieMirror=!selfieMirror;saveSelfieMirror(mirrorOwner,selfieMirror);renderSelfieMirror();
+  try{triggerToast(selfieMirror?'自拍鏡像已開啟：只有你自己看到的攝影機預覽會左右鏡像，觀眾看到的畫面不受影響。':'自拍鏡像已關閉：你的攝影機預覽恢復正常方向，觀眾看到的畫面不受影響。');}catch(_){}
+ });
+ renderSelfieMirror();
  const screenButton=document.getElementById('screenShareBtn');muteBtn.after(screenButton);
  async function ensurePublisher(){
   if(isStreaming){await micAudioContext?.resume();return;}
@@ -33,6 +107,8 @@
   const can=allowed(),cam=cameraOn();
   muteBtn.style.display=can?'inline-flex':'none';muteBtn.classList.toggle('danger',!microphone||isMuted);muteBtn.setAttribute('aria-pressed',String(!!microphone&&!isMuted));muteBtn.title=microphone&&!isMuted?'麥克風啟用中':'麥克風已靜音';muteBtn.setAttribute('aria-label',muteBtn.title);
   filterSelect.hidden=!can||!cam;filterSelect.disabled=!can||!cam;
+  // edit by yanxi - 新增（v57.5 自拍鏡像開關）：與濾鏡選單相同的顯示條件
+  syncSelfieMirrorSwitch(can,cam);
   speechCaptionBtn.hidden=userRole!=='host'||!microphone||isMuted;
   screenButton.hidden=!can||!navigator.mediaDevices?.getDisplayMedia;
   if(can){const labels={'zh-TW':['開啟攝影機','關閉攝影機'],en:['Turn camera on','Turn camera off'],de:['Kamera einschalten','Kamera ausschalten'],ms:['Hidupkan kamera','Matikan kamera']};const label=(labels[window.LiveCastI18n?.language]||labels.en)[cam?1:0];streamBtn.dataset.i18nIgnore='true';streamBtn.innerText=label;streamBtn.title=label;streamBtn.setAttribute('aria-label',streamBtn.title);streamBtn.setAttribute('aria-pressed',String(cam));}

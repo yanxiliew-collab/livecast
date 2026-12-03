@@ -116,6 +116,20 @@ uvicorn main:app --reload --port 8000
 > - **手機直向**：開關改為與其他圖示按鈕同寬的直排（圖示在上、小開關在下）；寬度 ≤420px 時濾鏡選單縮為 120px（≤340px 為 100px），讓「離開」按鈕維持原位置。
 > - **測試**（v57.5）：主播與觀眾為不同帳號、不同 Chrome 程序，以真實點擊切換：預設開啟、關閉／開啟立即生效、觀眾畫面兩種狀態都是真實方向、四種 AR 特效與禮物、重新整理後保留、同一瀏覽器不同帳號互不影響、切換時 WebRTC 連線與影像軌不變；手機以瀏覽器模擬測試（非實機）。詳見 `YANXI_EDIT_LOG.md` v57.5 章。
 
+<!-- edit by yanxi - 新增（v58 互動權限）：主播可允許或禁止觀眾使用四種 AR 互動特效 -->
+> **允許觀眾使用特效互動（v58）**：主播操作列新增「允許觀眾使用特效互動」開關（預設開啟），只控制觀眾能不能使用灌酒、捏捏頭、臉部塗鴉、Emoji 攻擊。禮物、聊天、自拍鏡像不受影響。
+>
+> - **伺服器端把關**：只有通過登入驗證的本房主播能切換（`interaction_permission` 封包）；設定以房間為單位，變更後廣播給全房。關閉時伺服器立刻結束觀眾進行中的互動，之後拒絕所有觀眾的 `interactive_effect`，觀眾端顯示「主播目前已關閉互動特效」。
+> - **重新連線與新房間**：（重新）加入房間時由 `role_assignment` 帶入目前設定；主播最後一次的選擇記在伺服器記憶體，下次開新房間沿用（伺服器重新啟動後恢復預設開啟）。
+> - **測試**（v58）：後端 55 項、三個瀏覽器實測 30 項（真實滑鼠輸入、偽造封包、雙房獨立、禮物不受影響、中英德馬四種語言）、手機寬度 320～1366 共 104 種組合的操作列排版。詳見 `YANXI_EDIT_LOG.md` v58 章。
+
+<!-- edit by yanxi - 新增（v58 整合）：組員 youzi 的跨房 PK 功能已整合到本分支 -->
+> **跨房 PK（組員 youzi 開發，v58 整合）**：兩位主播可以互相發起 PK，倒數期間雙方房間的禮物分數即時累計，時間到或主播結束後顯示勝負。程式由組員 youzi（柚子）撰寫，原樣匯入於 `feat/youzi-version-import`（commit `66e16f1`），再移植到本分支（commit `b85e36f`）。檔案中的 `new add by youzi` 標記都保留，Yanxi 的整合修正另外標記 `edit by yanxi`。
+>
+> - **使用方式**：主播在聊天室上方輸入對方主播的帳號並按「發起 PK」；對方按「接受」或「拒絕」。預設 180 秒；PK 中只有兩位主播看得到「結束 PK」。
+> - **整合時的修正**：伺服器只接受由自己產生的 PK 資料（客戶端送的 `pk_start` 與 `pk` 欄位一律丟棄）、主播斷線或房間被清除時結算 PK、PK 時長只採用發起方的設定；發起列從操作列移到聊天室上方（手機操作列放不下）、顯示拒絕與錯誤訊息、觀眾使用 AR 互動工具時 PK 面板半透明且不攔截點擊。
+> - **測試**（v58）：兩個房間、三個瀏覽器實測 32 項（邀請、拒絕、接受、計分、倒數、手動結束、時間到、主播斷線、觀眾重新整理、偽造封包）。詳見 `YANXI_EDIT_LOG.md` v58 章。
+
 **以下為舊版保留檔案（未被 `index.html` 或 `lobby.html` 載入，請勿修改）：**
 - `static/gift-effects.js`、`static/gift-effects.css`（已由 `gift-effects-v2.*` 取代）
 - `static/lobby-settings-v39.js`（已由 `lobby-settings-v54.js` 取代）
@@ -131,6 +145,7 @@ uvicorn main:app --reload --port 8000
    - `feat/ui`：前端介面與主題調整（修改 `lobby.html`、`static/themes.*`、`static/ui-refinement-v46.css`）
    - `feat/backend`：後端 API 與 WebSocket 訊令邏輯（修改 `main.py`）
    - `feat/ar-interactive-effects`：AR 互動特效開發分支，負責灌酒、捏捏頭、臉部塗鴉及 Emoji 攻擊（修改 `static/interactive-effects.*`、`static/independent-media-v43.js`、`static/i18n.js`、`index.html`、`main.py`）<!-- edit by yanxi - 新增 -->
+   - `feat/youzi-version-import`：組員 youzi（柚子）ZIP 版本的原樣匯入分支，只保存組員原始成果，不在此分支修改；整合在 `feat/ar-interactive-effects` 進行<!-- edit by yanxi - 新增（v58 整合） -->
 3. **避免 Merge Conflict**：`index.html` 與 `lobby.html` 檔案較大，同時開發前請先與組員協調各自修改的區塊或優先將新邏輯抽離至 `static/` 獨立 JS/CSS 檔案。
 4. **先在獨立分支測試，經 Pull Request 審查後才能合併**：新功能必須先在自己的功能分支完成開發與測試，再建立指向 `main` 的 Pull Request（可先開 Draft PR），經審查通過後才能合併到 `main`；不可直接在 `main` 上開發，也不可合併未經審查的分支。<!-- edit by yanxi - 新增 -->
 
@@ -146,6 +161,7 @@ uvicorn main:app --reload --port 8000
 3. **停用或移除舊功能**：不可以直接刪除原始程式碼，必須將其註解化（標示 `edit by yanxi - 原功能停用／刪除`）並說明停用原因，確認舊程式碼不會再執行。
 4. **不支援註解的檔案**：JSON 等不支援註解的檔案，不可為了標記而破壞格式，必須在 `YANXI_EDIT_LOG.md` 保留修改前後內容。
 5. **修改紀錄**：每次開發都必須更新 `YANXI_EDIT_LOG.md`，每一項修改都要記錄：修改檔案、修改類型（新增／修改／停用）、原始內容、新內容、修改原因及影響範圍。
+6. **組員的程式碼**：從組員版本移植的程式碼保留原作者標記（例如 `new add by youzi` … `new add by youzi end`），不可改標為 `edit by yanxi`。整合時需要修改組員程式碼的地方，原作者標記不動，原文保留為註解，只有修改後的那幾行標記 `edit by yanxi`。無法確認作者的程式碼不要猜測，記錄在 `YANXI_EDIT_LOG.md`。<!-- edit by yanxi - 新增（v58 整合） -->
 
 註解格式請依檔案類型選擇，避免語法錯誤或巢狀註解：
 

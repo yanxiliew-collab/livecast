@@ -13,28 +13,28 @@
 | 4 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 142–173 | `drawCameraFrame`：Face Mesh 依特效需求啟動、特效合成進 `localOutputCanvas` |
 | 5 | `static/independent-media-v43.js` | 新增 | 211–212 | 包裝 `stopStreamLocally`，停止串流時清除特效 |
 | 6 | `index.html` | **修改**（原碼保留為註解） | 6–8 | `i18n.js` 快取版本號 |
-| 7 | `index.html` | 新增 | 856–857 | 載入 `interactive-effects.css` |
-| 8 | `index.html` | 新增 | 924–932 | 「互動特效」選單內新增 AR 互動特效區塊（4 個按鈕） |
-| 9 | `index.html` | 新增 | 997–1000 | 載入 `interactive-effects.js` |
-| 10 | `index.html` | 新增 | 1426–1427 | 登入失效時結束互動工具 |
-| 11 | `index.html` | 新增 | 1482–1483 | WebSocket 斷線時終止觀眾端互動 |
-| 12 | `index.html` | **修改**（原碼保留為註解） | 1522–1527 | `auth_required` 加入 `interactive` scope |
-| 13 | `index.html` | 新增 | 1574–1575 | 角色確定後通知引擎 |
-| 14 | `index.html` | 新增 | 1687–1688 | 主播 `video_stop` 時結束觀眾端工具 |
-| 15 | `index.html` | 新增 | 1708–1728 | 處理 `interactive_effect`／`interactive_notice`／`interactive_status` |
-| 16 | `index.html` | 新增 | 3539–3561 | `LiveCastInteractive.init(...)` 依賴注入初始化 |
-| 17 | `index.html` | **修改**（原碼保留為註解） | 3564–3566 | `independent-media-v43.js` 快取版本號 |
+| 7 | `index.html` | 新增 | 948–949 | 載入 `interactive-effects.css` |
+| 8 | `index.html` | 新增 | 1059–1067 | 「互動特效」選單內新增 AR 互動特效區塊（4 個按鈕） |
+| 9 | `index.html` | 新增 | 1133–1136 | 載入 `interactive-effects.js` |
+| 10 | `index.html` | 新增 | 1564–1565 | 登入失效時結束互動工具 |
+| 11 | `index.html` | 新增 | 1942–1943 | WebSocket 斷線時終止觀眾端互動 |
+| 12 | `index.html` | **修改**（原碼保留為註解） | 1986–1991 | `auth_required` 加入 `interactive` scope |
+| 13 | `index.html` | 新增 | 2038–2039 | 角色確定後通知引擎 |
+| 14 | `index.html` | 新增 | 2171–2172 | 主播 `video_stop` 時結束觀眾端工具 |
+| 15 | `index.html` | 新增 | 2192–2225 | 處理 `interactive_effect`／`interactive_notice`／`interactive_status` |
+| 16 | `index.html` | 新增 | 4082–4104 | `LiveCastInteractive.init(...)` 依賴注入初始化 |
+| 17 | `index.html` | **修改**（原碼保留為註解） | 4107–4109 | `independent-media-v43.js` 快取版本號 |
 | 18 | `main.py` | 新增 | 19–20 | `import re` |
-| 19 | `main.py` | 新增 | 347–517 | 互動特效白名單、`TokenBucket`、連線狀態、封包驗證、逾時代送 end |
-| 20 | `main.py` | 新增 | 535–536 | 每條連線建立 `InteractiveConnectionState` |
-| 21 | `main.py` | 新增 | 540–541 | 保留原始封包長度 `raw_length` |
-| 22 | `main.py` | **修改**（原碼保留為註解） | 547–553 | 封包類型白名單加入 `interactive_effect` |
-| 23 | `main.py` | 新增 | 563–565 | 每個封包檢查逾時的互動 session |
-| 24 | `main.py` | 新增 | 607–688 | `interactive_effect` 處理：登入、大小、座標、頻率、session、只轉送主播、聊天室提示 |
-| 25 | `main.py` | 新增 | 893–897 | 連線結束（含網路中斷）時代送 end 給主播 |
+| 19 | `main.py` | 新增 | 528–721 | 互動特效白名單、`TokenBucket`、連線狀態、封包驗證、逾時代送 end |
+| 20 | `main.py` | 新增 | 739–740 | 每條連線建立 `InteractiveConnectionState` |
+| 21 | `main.py` | 新增 | 747–748 | 保留原始封包長度 `raw_length` |
+| 22 | `main.py` | **修改**（原碼保留為註解） | 754–770、780 | 封包類型白名單加入 `interactive_effect` |
+| 23 | `main.py` | 新增 | 791–793 | 每個封包檢查逾時的互動 session |
+| 24 | `main.py` | 新增 | 836–925 | `interactive_effect` 處理：登入、大小、座標、頻率、session、只轉送主播、聊天室提示 |
+| 25 | `main.py` | 新增 | 1373–1377 | 連線結束（含網路中斷）時代送 end 給主播 |
 | 26 | `static/i18n.js` | 新增 | 804–860 | 新介面文字：英文／德文／馬來文 |
-| 27 | `static/i18n.js` | 新增 | 901–902 | 聊天室提示模板「使用互動 [特效名稱]」 |
-| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、71–88、133–135、139–158 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
+| 27 | `static/i18n.js` | 新增 | 932–933 | 聊天室提示模板「使用互動 [特效名稱]」 |
+| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、71–88、147–150、154–174 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
 | 29 | `YANXI_EDIT_LOG.md` | 新增（新檔案） | 全檔 | 本修改紀錄 |
 
 **停用的既有功能：無。** 本次沒有停用或移除任何既有函式、事件監聽器、UI、CSS 或功能邏輯；被修改的 6 行既有內容（#4、#6、#12、#17、#22 的程式碼，以及 #28 的 README 表格列）原文皆以註解保留在修改處附近。
@@ -525,37 +525,37 @@ if p_type not in {
 
 | # | 修改檔案 | 修改類型 | 位置（目前行號） | 摘要 |
 |---|---|---|---|---|
-| 30 | `main.py` | **修改**（原碼保留為註解） | 356–361 | 白名單加入選填欄位 `viewLagMs` |
-| 31 | `main.py` | 新增 | 372–373 | `INTERACTIVE_MAX_VIEW_LAG_MS = 5000` |
-| 32 | `main.py` | **修改**（原碼保留為註解） | 482–495 | `viewLagMs` 驗證後一併轉送 |
-| 33 | `main.py` | 新增 | 651–652 | 記錄 start 的 `seq` |
-| 34 | `main.py` | 新增 | 657–660 | `seq` 不遞增的 update 丟棄，`end` 不檢查 |
-| 35 | `main.py` | 新增 | 670–677 | `serverReceivedAt`；start／end／clear 回覆 `interactive_ack` |
+| 30 | `main.py` | **修改**（原碼保留為註解） | 537–542 | 白名單加入選填欄位 `viewLagMs` |
+| 31 | `main.py` | 新增 | 553–554 | `INTERACTIVE_MAX_VIEW_LAG_MS = 5000` |
+| 32 | `main.py` | **修改**（原碼保留為註解） | 686–699 | `viewLagMs` 驗證後一併轉送 |
+| 33 | `main.py` | 新增 | 890–891 | 記錄 start 的 `seq` |
+| 34 | `main.py` | 新增 | 896–899 | `seq` 不遞增的 update 丟棄，`end` 不檢查 |
+| 35 | `main.py` | 新增 | 909–916 | `serverReceivedAt`；start／end／clear 回覆 `interactive_ack` |
 | 36 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 251–277 | `faceAnchor` 可用歷史影格 landmarks |
 | 37 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 397–409 | Pose 建立時隔離舊版 Face Mesh 全域 `Module` |
 | 38 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1101–1127 | 塗鴉點以觀眾看到的影格錨定（含暫存重播） |
 | 39 | `static/interactive-effects.js` | 新增 | 1186–1189 | 主播端驗證後保留 `seq`、`serverReceivedAt`、`viewLagMs` |
-| 40 | `static/interactive-effects.js` | 新增＋**修改** | 1222–1280 | 排序／重複／過期／重播保護、影格對齊目標、按住鎖定 |
-| 41 | `static/interactive-effects.js` | 新增 | 1291–1292 | 已結束 session 記錄（防重播） |
-| 42 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1322–1341 | 灌酒目標點與嘴巴／臉／身體分類 |
-| 43 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1446–1451 | 捏捏頭手掌位置 |
-| 44 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1496–1499 | Emoji 落點 |
-| 45 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1609–1612 | Emoji 準心位置 |
-| 46 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1637–1641 | 動畫 dt 上限 0.1 → 0.25 秒 |
-| 47 | `static/interactive-effects.js` | 新增 | 1701–1710 | `isolateLegacyModule`；隔離期間暫停 Face Mesh 推論 |
-| 48 | `static/interactive-effects.js` | 新增 | 1720–1721 | 重設時清除影格歷史 |
-| 49 | `static/interactive-effects.js` | 新增 | 1849–1850、1863–1864 | 觀眾端開始／停止追蹤主播影片影格 |
-| 50 | `static/interactive-effects.js` | 新增 | 1889–1890 | 封包附上 `viewLagMs` |
-| 51 | `static/interactive-effects.js` | **停用**＋修改 | 1920–1922、1937–1940、1987–1989 | 停用本機預覽筆跡與丟出動畫 |
-| 52 | `static/interactive-effects.js` | 新增 | 2019–2381 | 同步模組：影格歷史、時鐘、對齊、`ViewLag`、診斷、面板、影格標記、背景處理、合成包裝 |
-| 53 | `static/interactive-effects.js` | 新增 | 2397–2398、2401 | 啟動診斷面板與主播背景處理 |
-| 54 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2420–2423 | 對外 `composeHostFrame` 指向包裝版本 |
-| 55 | `static/interactive-effects.js` | 新增 | 2445–2453 | `noteRtt`、`onAck`、`syncDiagnostics`、`debug` |
+| 40 | `static/interactive-effects.js` | 新增＋**修改** | 1224–1282 | 排序／重複／過期／重播保護、影格對齊目標、按住鎖定 |
+| 41 | `static/interactive-effects.js` | 新增 | 1293–1294 | 已結束 session 記錄（防重播） |
+| 42 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1324–1343 | 灌酒目標點與嘴巴／臉／身體分類 |
+| 43 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1448–1453 | 捏捏頭手掌位置 |
+| 44 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1498–1501 | Emoji 落點 |
+| 45 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1611–1614 | Emoji 準心位置 |
+| 46 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1639–1643 | 動畫 dt 上限 0.1 → 0.25 秒 |
+| 47 | `static/interactive-effects.js` | 新增 | 1703–1712 | `isolateLegacyModule`；隔離期間暫停 Face Mesh 推論 |
+| 48 | `static/interactive-effects.js` | 新增 | 1722–1723 | 重設時清除影格歷史 |
+| 49 | `static/interactive-effects.js` | 新增 | 1853–1854、1867–1868 | 觀眾端開始／停止追蹤主播影片影格 |
+| 50 | `static/interactive-effects.js` | 新增 | 1893–1894 | 封包附上 `viewLagMs` |
+| 51 | `static/interactive-effects.js` | **停用**＋修改 | 1926–1928、1943–1946、1993–1995 | 停用本機預覽筆跡與丟出動畫 |
+| 52 | `static/interactive-effects.js` | 新增 | 2026–2388 | 同步模組：影格歷史、時鐘、對齊、`ViewLag`、診斷、面板、影格標記、背景處理、合成包裝 |
+| 53 | `static/interactive-effects.js` | 新增 | 2500–2501、2504 | 啟動診斷面板與主播背景處理 |
+| 54 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2524–2527 | 對外 `composeHostFrame` 指向包裝版本 |
+| 55 | `static/interactive-effects.js` | 新增 | 2556–2564 | `noteRtt`、`onAck`、`syncDiagnostics`、`debug` |
 | 56 | `static/interactive-effects.css` | **停用**＋新增 | 90–103 | 停用游標傾斜／丟出動畫；按住時隱藏圖示；診斷面板樣式 |
-| 57 | `index.html` | **修改**（原碼保留為註解） | 857–859、998–1000 | 互動特效 CSS／JS 快取版本號 |
-| 58 | `index.html` | 新增 | 1504–1505 | pong 時提供 RTT |
-| 59 | `index.html` | 新增 | 1718–1722 | 處理 `interactive_ack` |
-| 60 | `index.html` | 新增 | 3550–3554 | 依賴注入：WebRTC 連線、目前送出軌道、Face Mesh 是否忙碌 |
+| 57 | `index.html` | **修改**（原碼保留為註解） | 949–951、1134–1136 | 互動特效 CSS／JS 快取版本號 |
+| 58 | `index.html` | 新增 | 1968–1969 | pong 時提供 RTT |
+| 59 | `index.html` | 新增 | 2202–2206 | 處理 `interactive_ack` |
+| 60 | `index.html` | 新增 | 4093–4097 | 依賴注入：WebRTC 連線、目前送出軌道、Face Mesh 是否忙碌 |
 | 61 | `README.md` | 新增 | 90–91 | AR 特效同步架構與開發模式說明 |
 | 62 | `YANXI_EDIT_LOG.md` | 新增 | 全檔 | 本章 |
 
@@ -763,24 +763,24 @@ if p_type not in {
 | 67 | `static/independent-media-v43.js` | 新增 | 174–175 | 合成完成後 `pump.composed(now)`（送出這一格） |
 | 68 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 177–186 | 輸出串流改由 pump 建立；啟動影格驅動；不支援時才排 rAF |
 | 69 | `static/independent-media-v43.js` | 新增 | 213–214 | 包裝 `stopStreamLocally`，停止串流時停止影格驅動 |
-| 70 | `index.html` | **修改**（原碼保留為註解） | 1000–1002 | `interactive-effects.js` 快取版本號 |
-| 71 | `index.html` | 新增 | 1007–1008 | 載入 `host-frame-pump.js` |
-| 72 | `index.html` | **修改**（原碼保留為註解） | 3196–3200 | `selectedCameraVideoTrack`：合成運作中一律送合成畫面 |
-| 73 | `index.html` | **修改**（原碼保留為註解） | 3230–3259 | `visibilitychange`：影格驅動時不停止、不重畫畫布 |
-| 74 | `index.html` | 新增 | 3260–3266 | 合成中斷／恢復時重新選擇送出的影像 |
-| 75 | `index.html` | **修改**（原碼保留為註解） | 3566–3568 | `independent-media-v43.js` 快取版本號 |
+| 70 | `index.html` | **修改**（原碼保留為註解） | 1136–1138 | `interactive-effects.js` 快取版本號 |
+| 71 | `index.html` | 新增 | 1145–1146 | 載入 `host-frame-pump.js` |
+| 72 | `index.html` | **修改**（原碼保留為註解） | 3693–3697 | `selectedCameraVideoTrack`：合成運作中一律送合成畫面 |
+| 73 | `index.html` | **修改**（原碼保留為註解） | 3727–3756 | `visibilitychange`：影格驅動時不停止、不重畫畫布 |
+| 74 | `index.html` | 新增 | 3757–3763 | 合成中斷／恢復時重新選擇送出的影像 |
+| 75 | `index.html` | **修改**（原碼保留為註解） | 4109–4111 | `independent-media-v43.js` 快取版本號 |
 | 76 | `static/interactive-effects.js` | 新增 | 82–84 | `backgroundCompositing()` |
 | 77 | `static/interactive-effects.js` | 新增 | 420–421 | `Body.tick` 記錄執行時間 |
 | 78 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 423–426 | `Body.tick`：背景合成中仍推論人體分割 |
 | 79 | `static/interactive-effects.js` | 新增 | 450–457 | `Body.kick(now)`：由合成影格推動人體分割 |
-| 80 | `static/interactive-effects.js` | 新增 | 2262–2263 | 診斷面板加入背景執行資訊 |
-| 81 | `static/interactive-effects.js` | 新增 | 2271–2272 | `onHostVisibility`：背景合成中不結束互動 |
-| 82 | `static/interactive-effects.js` | 新增 | 2277–2285 | `onCompositeStalled()` |
-| 83 | `static/interactive-effects.js` | 新增 | 2287–2354 | `BG` 背景執行與影像輸出診斷、`bgPanelText()` |
-| 84 | `static/interactive-effects.js` | 新增 | 2355–2357 | 包裝 `Body.onResult` 計算人體分割推論次數 |
-| 85 | `static/interactive-effects.js` | 新增 | 2382–2384 | 每次合成呼叫 `Body.kick`、`BG.onCompose` |
-| 86 | `static/interactive-effects.js` | 新增 | 2399–2400 | `BG.start()` |
-| 87 | `static/interactive-effects.js` | 新增 | 2449–2451 | 對外 `backgroundDiagnostics`、`onCompositeStalled` |
+| 80 | `static/interactive-effects.js` | 新增 | 2269–2270 | 診斷面板加入背景執行資訊 |
+| 81 | `static/interactive-effects.js` | 新增 | 2278–2279 | `onHostVisibility`：背景合成中不結束互動 |
+| 82 | `static/interactive-effects.js` | 新增 | 2284–2292 | `onCompositeStalled()` |
+| 83 | `static/interactive-effects.js` | 新增 | 2294–2361 | `BG` 背景執行與影像輸出診斷、`bgPanelText()` |
+| 84 | `static/interactive-effects.js` | 新增 | 2362–2364 | 包裝 `Body.onResult` 計算人體分割推論次數 |
+| 85 | `static/interactive-effects.js` | 新增 | 2389–2391 | 每次合成呼叫 `Body.kick`、`BG.onCompose` |
+| 86 | `static/interactive-effects.js` | 新增 | 2502–2503 | `BG.start()` |
+| 87 | `static/interactive-effects.js` | 新增 | 2560–2562 | 對外 `backgroundDiagnostics`、`onCompositeStalled` |
 | 88 | `README.md` | 新增＋**修改**（原碼保留為註解） | 22、76、83–85、93–100 | 專案結構、現行檔案對照表（直播間列）、遮擋架構／診斷／平台限制 |
 | 89 | `YANXI_EDIT_LOG.md` | 新增 | v57.3 章 | 本章 |
 
@@ -1024,13 +1024,13 @@ if p_type not in {
 | 94 | `static/interactive-effects.js` | 新增 | 836–856 | `Glyphs` 延後繪製佇列、`unflipAt()` |
 | 95 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 861–874 | `drawLabel` 名稱標籤改由 `Glyphs` 繪製 |
 | 96 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 970–1004 | 粒子 `emoji`、`text`（擬聲字）改由 `Glyphs` 繪製 |
-| 97 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1425–1435 | 灌酒醉意文字 `Hic!` 改由 `Glyphs` 繪製 |
-| 98 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1470–1486 | 捏捏頭手掌與手臂改由 `Glyphs` 繪製 |
-| 99 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1530–1540 | 飛行中的 Emoji（含影子）改由 `Glyphs` 繪製 |
-| 100 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1617–1621 | 準心旁的 Emoji 圖示改由 `Glyphs` 繪製 |
-| 101 | `static/interactive-effects.js` | 新增 | 2361–2376 | `composeHostFrameSynced`：清空佇列 → 合成 → 翻轉複製到預覽 → 文字畫到輸出與預覽 |
-| 102 | `index.html` | **修改**（原碼保留為註解） | 1002–1004 | `interactive-effects.js` 快取版本號 `57-9` → `57-10` |
-| 103 | `index.html` | **修改**（原碼保留為註解） | 3568–3570 | `independent-media-v43.js` 快取版本號 `57-2` → `57-3` |
+| 97 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1427–1437 | 灌酒醉意文字 `Hic!` 改由 `Glyphs` 繪製 |
+| 98 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1472–1488 | 捏捏頭手掌與手臂改由 `Glyphs` 繪製 |
+| 99 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1532–1542 | 飛行中的 Emoji（含影子）改由 `Glyphs` 繪製 |
+| 100 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1619–1623 | 準心旁的 Emoji 圖示改由 `Glyphs` 繪製 |
+| 101 | `static/interactive-effects.js` | 新增 | 2368–2383 | `composeHostFrameSynced`：清空佇列 → 合成 → 翻轉複製到預覽 → 文字畫到輸出與預覽 |
+| 102 | `index.html` | **修改**（原碼保留為註解） | 1138–1140 | `interactive-effects.js` 快取版本號 `57-9` → `57-10` |
+| 103 | `index.html` | **修改**（原碼保留為註解） | 4111–4113 | `independent-media-v43.js` 快取版本號 `57-2` → `57-3` |
 | 104 | `README.md` | 新增 | 102–109 | 畫面方向（v57.4）說明 |
 | 105 | `YANXI_EDIT_LOG.md` | 新增＋行號更新 | v57.4 章 | 本章；並依目前檔案重新計算前面各章的「位置（目前行號）」欄 |
 
@@ -1208,11 +1208,11 @@ if p_type not in {
 | 110 | `static/independent-media-v43.js` | 新增＋**修改**（測試中修正，原碼保留為註解） | 58–74 | 設定讀寫：`livecast_selfieMirrorEnabled:<帳號>`、預設開啟、讀取失敗為開啟、帳號切換重新讀取、`?ixmirror=0` 本次關閉 |
 | 111 | `static/independent-media-v43.js` | 新增＋**修改**（測試中修正，原碼保留為註解） | 75–95 | 開關按鈕（`role="switch"`、`aria-checked`、說明文字）、點擊切換、保存、提示訊息 |
 | 112 | `static/independent-media-v43.js` | 新增 | 110–111 | `controls()`：開關顯示條件與濾鏡選單相同 |
-| 113 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2371–2375 | `composeHostFrameSynced`：預覽的文字圖層依 `pv.mirror` 決定是否鏡像位置 |
+| 113 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2378–2382 | `composeHostFrameSynced`：預覽的文字圖層依 `pv.mirror` 決定是否鏡像位置 |
 | 114 | `static/i18n.js` | 新增 | 861–867 | 開關名稱、說明、開啟／關閉提示的英、德、馬來文翻譯（另立陣列，原陣列不變） |
 | 115 | `index.html` | **修改**（原碼保留為註解） | 8–10 | `i18n.js` 快取版本號 `57-1` → `57-2` |
-| 116 | `index.html` | **修改**（原碼保留為註解） | 1004–1006 | `interactive-effects.js` 快取版本號 `57-10` → `57-11` |
-| 117 | `index.html` | **修改**（原碼保留為註解） | 3570–3572 | `independent-media-v43.js` 快取版本號 `57-3` → `57-4` |
+| 116 | `index.html` | **修改**（原碼保留為註解） | 1140–1142 | `interactive-effects.js` 快取版本號 `57-10` → `57-11` |
+| 117 | `index.html` | **修改**（原碼保留為註解） | 4113–4115 | `independent-media-v43.js` 快取版本號 `57-3` → `57-4` |
 | 118 | `README.md` | 新增 | 111–117 | 自拍鏡像開關（v57.5）說明 |
 | 119 | `YANXI_EDIT_LOG.md` | 新增＋行號更新 | v57.5 章 | 本章；並依目前檔案重新計算前面各章的「位置（目前行號）」欄 |
 
@@ -1354,3 +1354,336 @@ if p_type not in {
 > - 這需要調整整個操作列（例如語音字幕按鈕的寬度，或改為可捲動的操作列），超出本次範圍，建議另外處理。
 > 測試輸出（截圖、比對數據）保存在本機暫存資料夾，未納入版控。
 > 尚未完成：手機實機（iOS Safari、Android Chrome）、Firefox、Safari、真實攝影機與真人測試。
+
+---
+
+# v58 — 主播互動權限開關＋組員 youzi 版本整合
+
+> 本章記錄 v58 的兩部分工作：
+> 1. Yanxi 新增的「允許觀眾使用特效互動」開關（commit `f163a7f`，#120～#143）。
+> 2. 組員 youzi（柚子）ZIP 版本的匯入、比對與整合（匯入 commit `66e16f1`，整合 commit `b85e36f`，#144～#173）。
+>
+> 標記規則：
+> - Yanxi 的新增一律標記 `edit by yanxi - 新增（v58 互動權限）`、`edit by yanxi - 新增（v58 整合）` 或 `edit by yanxi - 整合修正（v58）`。
+> - 修改既有程式時，用 `edit by yanxi - 原始程式碼（…保留備查）`＋`edit by yanxi - 修改後的程式碼（…）`，原文保留為註解。
+> - 組員的程式碼保留原本的 `new add by youzi` … `new add by youzi end` 標記，內容逐行不變。Yanxi 只在每段前面加一行說明來源的 `edit by yanxi - 整合（v58）` 註解，沒有把組員的程式碼改標為 Yanxi 的。
+> - 沒有刪除任何程式碼。專案資料庫 `livecast.db` 沒有被覆蓋、修改或提交，也沒有刪除任何帳號。
+
+## v58-0. 提交與還原點
+
+| 順序 | 分支 | Commit | 作者 | 內容 |
+|---|---|---|---|---|
+| 1 | `feat/youzi-version-import` | `66e16f1`（`66e16f16a21c2200e936c241a2ce4f24eeb01f2c`） | youzi（Git 作者設為組員，email 為 `.invalid` 佔位，因為沒有提供真實信箱） | 組員 ZIP 原樣匯入，不含任何 Yanxi 的程式碼 |
+| 2 | `feat/ar-interactive-effects` | `f163a7f` | Yanxi | 允許觀眾使用特效互動開關（第一部分） |
+| — | `feat/ar-interactive-effects` | tag `checkpoint/pre-youzi-integration` → `f163a7f` | — | 整合前的還原點（annotated tag） |
+| 3 | `feat/ar-interactive-effects` | `b85e36f` | 124–125 | 移植組員 PK 程式碼＋整合修正（組員程式碼原樣，Yanxi 修正另外標記） |
+| 4 | `feat/ar-interactive-effects` | 本章所在的 commit | 142–173 | `YANXI_EDIT_LOG.md` v58 章、`README.md` v58 段落、`main.py` 兩行 Yanxi 註解文字更正、組員區塊兩行空白行的行尾空白還原 |
+
+- 匯入、Yanxi 新功能、整合各自是獨立的 commit，沒有 squash。
+- 沒有合併到 `main`，沒有修改 `main`，沒有 force push。本次的 commit 都只在本機，尚未 push。
+- 若整合有問題，可用 `git reset --hard checkpoint/pre-youzi-integration` 回到整合前（會丟棄 `b85e36f` 之後的 commit，執行前請先確認）。組員原始版本永遠保存在 `feat/youzi-version-import`。
+
+## v58-1. 互動權限開關：需求與設計
+
+| 項目 | 決定 | 原因 |
+|---|---|---|
+| 開關位置 | 主播操作列，「自拍鏡像」開關右邊（`#viewerInteractionSwitch`，`role="switch"`）。只有主播看得到 | 與自拍鏡像同屬主播的直播設定 |
+| 控制範圍 | 只控制觀眾能不能使用灌酒、捏捏頭、臉部塗鴉、Emoji 攻擊。禮物（`action_notice`）、聊天、PK、自拍鏡像都不受影響 | 需求規定禮物獨立 |
+| 預設值 | 開啟 | 需求規定 |
+| 保存範圍 | 每個房間各自一份（`RoomState.allow_viewer_interactions`）。主播最後一次的選擇存在伺服器記憶體 `host_interaction_prefs`，同一主播開新房間時沿用 | 主播重新開台不必再關一次。伺服器重新啟動後恢復預設開啟，沒有改資料庫 |
+| 誰能切換 | 只有通過登入驗證、而且是本房主播的連線（`sender == auth_username == room_meta.host_username`，房間必須仍在直播）。其他人送的 `interaction_permission` 一律回覆 `auth_required`（scope `interactive`）並忽略 | 伺服器端把關，不信任前端 |
+| 關閉時進行中的互動 | 伺服器對每個觀眾連線代送 `cancel` end 給主播，之後的 update／end 一律丟棄；主播端停止所有進行中的 session、移除飛行中的 Emoji；已完成的塗鴉與污漬保留到主播按 🧽 清除；觀眾的工具列立即關閉 | 不讓關閉後還有特效繼續畫在主播臉上 |
+| 關閉後的觀眾事件 | 伺服器拒絕所有 `interactive_effect`。`start` 會回覆 `interactive_status`（`interactions_disabled`，每條連線最多 2 秒一次）＋「主播目前已關閉互動特效」 | 觀眾端即使漏收廣播也會被伺服器擋下並同步狀態 |
+| 斷線、重新連線、直播結束 | `role_assignment` 帶 `allow_viewer_interactions`；連線結束時從 `INTERACTIVE_ROOM_STATES` 移除；房間最後一條連線離開時整個房間的紀錄一併移除 | 重新整理或換分頁後狀態正確，記憶體不殘留 |
+
+通訊協定：
+
+- 主播 → 伺服器：`{type: "interaction_permission", allowed: true|false}`。`allowed` 不是布林值時忽略。
+- 伺服器 → 全房：`{type: "interaction_permission", allowed, host_username, sender}`。
+- 加入房間：`role_assignment.allow_viewer_interactions`。
+- 主播端送出後 4 秒內沒收到廣播，開關回到原狀態並提示「互動權限尚未變更，請確認連線後再試一次。」
+
+## v58-2. 組員 ZIP 匯入紀錄
+
+| 項目 | 內容 |
+|---|---|
+| 檔案 | `livecast-v58-柚子version.zip`（2,176,352 bytes） |
+| SHA-256 | `169fdc0d90d1e2dd3ac0faf3334b5ee390abd75d6421f9689a293abae0218392` |
+| 內容 | 根目錄 `livecast-v58/`，33 個項目、29 個檔案（含 `livecast.db`） |
+| 解壓位置 | 本機暫存資料夾中獨立的空目錄（不在專案內），以唯讀方式比對 |
+| 匯入時間 | 2026-12-03 22:36（+08:00） |
+| 匯入分支 | `feat/youzi-version-import`，從 `main`（`33171ff`）建立 |
+| 匯入 commit | `66e16f1`：`import: teammate youzi version from livecast-v58-柚子version.zip (unmodified)` |
+| 與 `main` 的差異 | `main.py`、`index.html` 兩個檔案（跨房 PK 功能） |
+| 只有換行字元不同 | `requirements.txt`、`static/account-security.js`、`static/gift-effects.css`、`static/gift-effects.js`、`static/product-v37.css`：Git 正規化後內容相同，沒有產生變更 |
+| 與 `main` 逐位元組相同 | `lobby.html`、`static/i18n.js`、`static/independent-media-v43.js`、`static/gift-effects-v2.*`、`static/themes.*`、`static/change-password-v38.js`、`static/lobby-settings-v39.js`、`static/lobby-settings-v54.js`、`static/ui-refinement-v46.css`、`static/art-v30/*`、`static/art-v31/*` |
+| ZIP 沒有的檔案 | `README.md`、`.gitignore`、`.env.example`：保留 `main` 的版本，沒有刪除 |
+| 刻意不匯入 | `livecast.db`（12,288 bytes，組員的使用者資料庫）：`.gitignore` 的 `*.db` 已排除，沒有提交，也沒有複製到專案資料夾 |
+
+安全檢查：
+
+- **機密資訊**：掃描 ZIP 內的 `.py`、`.js`、`.html`、`.txt`、`.json` 與 `.env*`，沒有寫死的 API 金鑰、密碼、私鑰或 token。找到的只有 `secrets` 模組的使用，以及 TURN 密鑰從環境變數讀取（與 `main` 相同）。ZIP 內沒有 `.env`、`.pem`、`.key` 檔案。
+- **`.gitignore`**：`*.db`、`.env`、`.env.*` 已排除（`!.env.example` 例外），`git check-ignore` 確認 `livecast.db` 被忽略，版本庫中沒有任何 `.db` 檔。
+- **資料庫結構**：以唯讀模式（`mode=ro`）開啟兩個資料庫比對。兩邊都只有一個 `users` 資料表，`CREATE TABLE` 語句完全相同；ZIP 有 5 筆、專案有 23 筆。整合不需要修改資料庫，也沒有讀取或複製任何帳號資料。
+
+## v58-3. 功能比較（組員 ZIP 版本 vs 本開發分支整合前）
+
+基準相同：組員 ZIP 是 `main`（`33171ff`）＋跨房 PK；本分支是 `main`＋v57～v57.5 AR 互動特效＋v58 互動權限。`git merge-base` 三個分支都是 `33171ff`。
+
+| 項目 | 組員 ZIP 版本 | 本分支（整合前，`f163a7f`） | 整合結果 |
+|---|---|---|---|
+| 後端 API（REST） | 與 `main` 相同，沒有新增或修改路由 | 與 `main` 相同 | 不變 |
+| 帳號驗證 | 程式邏輯與 `main` 相同（只有換行字元不同：密碼相關函式的 `\r\r\n` 在 ZIP 中變成「該行＋一個空行」） | 與 `main` 相同；AR 互動與互動權限要求登入驗證 | 不變；PK 發起、結束沿用組員的主播身分檢查 |
+| WebSocket | 新增 `pk_invite`、`pk_respond`、`pk_end`（白名單也加了 `pk_start`）、伺服器送出的 `pk_start`、`pk_result`、`pk_declined`、`error`，以及 `send_personal_message()` | 新增 `interactive_effect`、`interactive_notice`、`interactive_status`、`interaction_permission` | 兩者並存。整合修正：丟棄客戶端送的 `pk_start`，移除客戶端封包中的 `pk` 欄位 |
+| WebRTC | 與 `main` 相同 | 主播送出合成畫布（`localOutputCanvas` 的 `captureStream`）、影格驅動排程 | 沿用本分支，PK 沒有修改 WebRTC |
+| 直播間介面 | PK 面板（畫面上方）、發起 PK 輸入列與邀請提示條（放在操作列內） | AR 互動選單、觀眾工具列、自拍鏡像與互動權限開關 | 全部保留。PK 發起列與邀請提示條移到聊天室上方（見 #155） |
+| 禮物效果 | 禮物畫面不變；PK 中依 `GIFT_SCORE_MAP` 計分，禮物通知同時廣播到雙方房間 | 與 `main` 相同 | 採用組員的 PK 計分；不受互動權限開關影響 |
+| AR 互動特效 | 無（等於 `main`） | 灌酒、捏捏頭、臉部塗鴉、Emoji 攻擊 | 沿用本分支 |
+| 自拍鏡像 | `independent-media-v43.js` 與 `main` 相同，仍是 CSS `scaleX(-1)`（見 v58-4） | 畫布鏡像預覽＋開關（v57.4、v57.5） | 沿用本分支 |
+| 直播權限控制 | 只有主播能發起／結束 PK（伺服器檢查）。沒有觀眾互動權限 | 允許觀眾使用特效互動開關（伺服器端把關） | 兩者並存，互不影響 |
+| 大廳及帳號設定 | `lobby.html`、`lobby-settings-*`、`change-password-v38.js` 與 `main` 相同 | 與 `main` 相同 | 不變 |
+
+## v58-4. ZIP 中 `independent-media-v43.js` 的 CSS `scaleX(-1)`
+
+- ZIP 的 `static/independent-media-v43.js` 與 `main` 逐位元組相同。第 7 行的 `#localOutputCanvas,.stream-card:not(.screen-share-card) > video{transform:scaleX(-1)}` 是 `main` 原有的程式（最早出現在 `3a599ad` 專案初始匯入），**不是組員新增的程式碼**，ZIP 裡也沒有 `new add by youzi` 標記。
+- 這條規則同時鏡像主播的輸出畫布與每個觀眾畫面上的主播影片。結果是畫在畫布上的文字（`SPLAT!`、名稱標籤）在主播與觀眾畫面都左右顛倒，觀眾看到的主播也是鏡像。
+- 本分支在 v57.4 已改為「自拍預覽畫布與 WebRTC 輸出畫布分開」，v57.5 再加上開關（原 CSS 以註解保留）。所以整合時沿用本分支的版本，這個檔案不需要從 ZIP 移植任何內容，也沒有修改。
+
+## v58-5. 整合方式
+
+- 先建立還原點 `checkpoint/pre-youzi-integration`，再在開發分支上手動移植，沒有用 `git merge` 或直接覆蓋。原因：
+  - `main` 的 `main.py` 有 20 行 `\r\r\n`，Git 把它當成二進位檔保存。ZIP 的 `main.py` 是一般的 `\r\n`，直接合併會讓整個檔案都變成衝突，`git blame` 也會把所有行都算成同一個 commit。
+  - 本分支在 `main.py`、`index.html` 的同一區域（封包白名單、`role_assignment`）已有 v57、v58 的修改，需要逐段對齊。
+- 移植方式：
+  - `main.py`：組員的 9 段程式碼依原位置逐段貼入，每段前面加一行 `edit by yanxi - 整合（v58）` 說明來源。
+  - `index.html`：用腳本從匯入 commit 的檔案中，依組員自己的標記切出 8 段，逐位元組插入對應位置（換行字元轉成本檔的 CRLF）。
+  - 每次用編輯器修改 `main.py` 後，都把 20 行 `\r\r\n` 還原成原本的位元組，確認 `git diff` 只包含實際修改的行。
+- 移植後以腳本逐行比對：組員新增的每一行都還在（見 v58-8）。
+
+## v58-6. 修改總覽
+
+| # | 修改檔案 | 修改類型 | 位置（目前行號） | 摘要 |
+|---|---|---|---|---|
+| 120 | `main.py` | 新增 | 64–65 | `RoomState.allow_viewer_interactions`（預設 `True`，每個房間一份） |
+| 121 | `main.py` | 新增 | 479–480 | 建立房間時沿用該主播上一次的選擇（`host_interaction_prefs`） |
+| 122 | `main.py` | 新增 | 586–587 | `InteractiveConnectionState.sender`：關閉互動時代此觀眾送 cancel end |
+| 123 | `main.py` | 新增 | 590–608 | `INTERACTIVE_ROOM_STATES`、`host_interaction_prefs`、提示文字常數、`set_viewer_interaction_permission()` |
+| 124 | `main.py` | 新增 | 741–743、827 | 連線開始時登記互動狀態；取得使用者名稱後更新 `ix_state.sender` |
+| 125 | `main.py` | **修改**（原碼保留為註解） | 763–771、780–781 | 封包白名單加入 `interaction_permission` |
+| 126 | `main.py` | 新增 | 852–861 | 互動關閉時拒絕觀眾所有 `interactive_effect`，`start` 回覆 `interactions_disabled`（2 秒節流） |
+| 127 | `main.py` | 新增 | 927–941 | `interaction_permission` 處理：只接受本房已驗證主播，其他人回 `auth_required` |
+| 128 | `main.py` | **修改**（原碼保留為註解） | 1082–1085 | `role_assignment` 帶入 `allow_viewer_interactions` |
+| 129 | `main.py` | 新增 | 1378–1383 | 連線結束時取消登記；房間最後一條連線離開時移除整個房間的紀錄 |
+| 130 | `static/interactive-effects.js` | 新增 | 1215–1216 | `handleRemoteEvent`：互動關閉時主播端只接受結束事件 |
+| 131 | `static/interactive-effects.js` | 新增 | 1828–1829 | `Viewer.select`：互動關閉時不可選擇特效 |
+| 132 | `static/interactive-effects.js` | 新增 | 1911–1912 | `Viewer.onDown`：權限剛關閉時不送出 start |
+| 133 | `static/interactive-effects.js` | 新增 | 2000 | `Viewer.clearDoodles`：互動關閉時不可清除塗鴉 |
+| 134 | `static/interactive-effects.js` | 新增 | 2397–2492 | `PERM_TEXT`、`Perm`（開關建立、顯示、送出、套用）、`stopViewerInteractions()` |
+| 135 | `static/interactive-effects.js` | 新增 | 2515 | 初始化時建立開關與觀眾端提示 |
+| 136 | `static/interactive-effects.js` | **修改**（原碼保留為註解）＋新增 | 2535–2542 | `onRoleAssigned` 一併更新開關；新增 `onInteractionPermission`、`viewerInteractionsAllowed`、`setViewerInteractionsAllowed` |
+| 137 | `static/interactive-effects.css` | 新增 | 123–184 | 開關樣式、觀眾端停用提示、手機直向精簡操作列（≤440px）、橫向隱藏文字 |
+| 138 | `index.html` | **修改**（原碼保留為註解） | 951–953 | `interactive-effects.css` 快取版本號 `57-…` → `58-1` |
+| 139 | `index.html` | **修改**（原碼保留為註解） | 1142–1144 | `interactive-effects.js` 快取版本號 `57-11` → `58-1` |
+| 140 | `index.html` | 新增 | 2040–2041 | 加入房間時套用伺服器目前的互動權限 |
+| 141 | `index.html` | 新增 | 2209–2210 | `interactions_disabled` 狀態：同步本機狀態並顯示提示 |
+| 142 | `index.html` | 新增 | 2214–2218 | 處理 `interaction_permission` 廣播 |
+| 143 | `static/i18n.js` | 新增 | 868–879 | 互動權限 9 句的英、德、馬來文翻譯（另立陣列） |
+| 144 | `main.py` | 組員移植（youzi） | 23–29 | `import time`、`Dict`／`Optional`、`Field` |
+| 145 | `main.py` | 組員移植（youzi） | 67–226 | `GIFT_SCORE_MAP`、`CrossRoomPKSession`、PK 狀態表與工具函式（`find_host_room` … `finish_pk_on_stream_end`） |
+| 146 | `main.py` | 整合修正（yanxi，新增） | 136–137 | `finalize_pk_session` 結算後移除 PK 紀錄 |
+| 147 | `main.py` | 組員移植（youzi） | 339–344 | `ConnectionManager.send_personal_message()` |
+| 148 | `main.py` | 整合修正（yanxi，新增） | 453 | `prune_abandoned_rooms` 清除被放棄房間時結算 PK |
+| 149 | `main.py` | 整合修正（yanxi，新增） | 503–505 | `cleanup_room_connection` 主播離線（關分頁、斷線）時結算 PK |
+| 150 | `main.py` | 組員移植（youzi） | 776–779 | 封包白名單加入 `pk_invite`、`pk_respond`、`pk_end`、`pk_start` |
+| 151 | `main.py` | 整合修正（yanxi，新增） | 784–790 | 丟棄客戶端送來的 `pk_start`；移除所有客戶端封包的 `pk` 欄位 |
+| 152 | `main.py` | 組員移植（youzi） | 1009–1044 | PK 中的禮物計分與雙房廣播 |
+| 153 | `main.py` | 組員移植（youzi） | 1066–1074 | 加入房間時恢復進行中的 PK |
+| 154 | `main.py` | **修改**（yanxi，原碼保留為註解）＋組員移植 | 1086–1094 | `role_assignment`：補逗號接上組員的 `"pk"` 欄位；組員重複的 `"host_username"` 行保留為註解 |
+| 155 | `main.py` | 組員移植（youzi） | 1112–1115 | 主播按「結束直播」時結算 PK |
+| 156 | `main.py` | 組員移植（youzi） | 1199–1363 | `pk_invite`、`pk_respond`、`pk_end` 處理 |
+| 157 | `main.py` | **修改**（yanxi，組員原碼保留為註解） | 1292–1297 | `pk_respond`：PK 時長只採用發起方邀請時的設定 |
+| 158 | `main.py` | 整合修正（yanxi，新增） | 1347–1348 | `pk_end` 手動結束後移除 PK 紀錄 |
+| 159 | `index.html` | **修改**（原碼保留為註解） | 10–12 | `i18n.js` 快取版本號 `57-2` → `58-1`（也補上 `f163a7f` 漏改的版本號） |
+| 160 | `index.html` | 組員移植（youzi） | 856–926 | PK 樣式 |
+| 161 | `index.html` | 新增（yanxi） | 927–945 | PK 與目前版面的相容樣式（聊天室中的發起列、AR 瞄準時面板半透明、手機精簡面板） |
+| 162 | `index.html` | 組員移植（youzi） | 997–1022 | `#pkPanel`（PK 狀態、倒數、計分板、結算結果） |
+| 163 | `index.html` | 組員移植（youzi，位置調整）＋新增說明（yanxi） | 1033–1047、1103 | `#pkInviteBar`、`#pkIncomingModal` 原樣移到聊天室上方；原位置留一行說明 |
+| 164 | `index.html` | 組員移植（youzi） | 1580–1894 | PK 前端程式（狀態、計時、計分板、邀請、結算） |
+| 165 | `index.html` | **修改**（yanxi，組員原碼保留為註解） | 1685–1689 | `renderPkScoreboard`：PK 結束後不再顯示「結束 PK」 |
+| 166 | `index.html` | 新增（yanxi） | 1895–1901 | `appendSystemNotice()`：讓組員的拒絕提示顯示在聊天室與畫面 |
+| 167 | `index.html` | 組員移植（youzi） | 1957–1960 | `socket.onmessage` 開頭的 PK 封包攔截 |
+| 168 | `index.html` | 組員移植（youzi） | 2044–2055 | `role_assignment` 時恢復 PK 面板 |
+| 169 | `index.html` | 組員移植（youzi） | 2063–2068 | 其他封包後更新發起列與計分板 |
+| 170 | `index.html` | 新增（yanxi） | 2219–2224 | 顯示伺服器的 `error` 封包（PK 發起／結束失敗原因） |
+| 171 | `index.html` | 組員移植（youzi） | 4035–4080 | 「發起 PK」與「結束 PK」按鈕事件 |
+| 172 | `static/i18n.js` | 新增（yanxi） | 880–898 | PK 介面與錯誤訊息 16 句的英、德、馬來文翻譯（另立陣列） |
+| 173 | `static/i18n.js` | 新增（yanxi） | 934–941 | PK 邀請、拒絕、結算三類動態提示的翻譯模板 |
+| 174 | `README.md` | 新增 | 119–131、148、164 | v58 互動權限與跨房 PK 段落、`feat/youzi-version-import` 分支說明、「組員的程式碼」標記規範 |
+| 175 | `YANXI_EDIT_LOG.md`、`main.py` | 新增；Yanxi 註解文字更正 | v58 章 | 本章；`main.py` 兩行 Yanxi 自己的說明註解改寫（見 #175 明細）；重新計算前面各章的「位置（目前行號）」欄 |
+
+## v58-7. 各項修改明細
+
+### 第一部分：互動權限開關（`f163a7f`）
+
+#### #120～#129 `main.py`
+- #120：`RoomState` 新增 `allow_viewer_interactions: bool = True`。
+- #121：`create_room` 建立 `RoomState` 後，`new_room.allow_viewer_interactions = host_interaction_prefs.get(host_username, True)`。
+- #122、#124：`InteractiveConnectionState` 新增 `self.sender = ""`。`websocket_endpoint` 建立 `ix_state` 後登記到 `INTERACTIVE_ROOM_STATES[room_id][websocket]`；`set_user()` 之後 `ix_state.sender = sender`。
+- #123：`set_viewer_interaction_permission(room_id, room_meta, allowed)`：
+  1. 更新房間設定與 `host_interaction_prefs`；
+  2. 關閉時，對房內每條連線呼叫既有的 `expire_interactive_sessions(..., force=True)`，代送 cancel end 給主播；
+  3. 廣播 `interaction_permission`。
+- #125：v57 的白名單（已是註解保留的修改版）再保留一份為註解，新白名單加入 `"interaction_permission"`。
+- #126：`interactive_effect` 經 `sanitize_interactive_packet` 驗證後，若房間已關閉互動，直接 `continue`（不轉送、不計入頻率）。`start` 時回覆 `interactive_status`，同一條連線 2 秒最多一次。
+- #127：`interaction_permission` 需要房間仍在直播，且 `sender == auth_username == room_meta.host_username`。不符合時回覆 `auth_required`（scope `interactive`）＋「只有主播可以變更觀眾互動特效權限。」。`allowed` 不是布林值時忽略。
+- #128：`role_assignment` 原本最後一行 `"host_username": ...` 沒有逗號，原文保留為註解，補上逗號並加入 `"allow_viewer_interactions"`。
+- #129：`finally` 區塊移除此連線的登記，房間沒有連線時刪除整個房間的紀錄。
+
+#### #130～#136 `static/interactive-effects.js`
+- #134 `Perm`：
+  - `build()` 建立主播開關（✨ 圖示、文字、軌道與圓點），插在 🧽 清除按鈕前面；建立觀眾端提示 `.lc-ix-perm-notice`。
+  - `render()` 依角色顯示開關，並在操作列加上或移除 `has-ix-perm-switch`（#137 的手機排版用）。
+  - `request(allowed)` 送出封包，4 秒內沒收到廣播就恢復原狀並提示。
+  - `apply(allowed, source)` 套用伺服器狀態；關閉時呼叫 `stopViewerInteractions()`。
+- `stopViewerInteractions()`：主播端結束所有進行中的 session、移除飛行中的 Emoji；觀眾端關閉工具列。
+- #130～#133：四個入口的防護（主播端收到事件、觀眾選特效、按下、清除塗鴉）。
+- #136：`onRoleAssigned` 原文保留為註解，新版本多呼叫 `Perm.render()`。
+
+#### #137 `static/interactive-effects.css`
+- 開關沿用 `action-btn` 外觀，開啟時軌道為房間主色。觀眾端停用時，選單顯示提示，四個 AR 按鈕變成停用。
+- 手機直向 ≤768px：開關改為 30px 寬的直排。
+- 手機直向 ≤440px，操作列有開關時：間距 3px、螢幕分享按鈕 32px、濾鏡選單 104px（≤380px：100px；≤340px：86px）。
+- 主播開麥克風、出現「語音字幕」按鈕時，濾鏡選單改為只有圖示的 46px（≤340px：42px）。
+- 修正了 v57.5 記錄的已知問題：「離開」按鈕在麥克風開啟時被擠出畫面。現在 13 種尺寸 × 4 種語言 × 字幕按鈕開／關都放得下。
+- 橫向（高度 ≤500px）時隱藏開關文字。
+
+#### #138～#143 `index.html`、`i18n.js`
+- #140～#142 只呼叫 `window.LiveCastInteractive?.…`。引擎不存在時不會出錯。
+- #143 翻譯：開關名稱、開／關說明、觀眾提示「主播目前已關閉互動特效」、重新開放提示、主播端開／關提示、逾時提示、拒絕訊息。
+
+### 第二部分：組員 PK 整合（`b85e36f`）
+
+#### #144～#158 `main.py`
+- 組員的 9 段（#144、#145、#147、#150、#152、#153、#154 內的一段、#155、#156）逐行原樣貼入，`#new add by youzi` … `#new add by youzi end` 不變。
+- #146、#158：組員的 `finalize_pk_session` 與 `pk_end` 只把 `active` 設為 `False`，沒有從 `active_pk_sessions` 移除，每場 PK 都會留在記憶體。只有 `finish_pk_on_stream_end` 會移除。現在兩處都補上 `active_pk_sessions.pop(...)`。
+- #148、#149：組員版本只在主播按「結束直播」（`close_room`）時結算。主播關閉分頁、斷線、或房間被 `prune_abandoned_rooms` 清除時也會結束直播，但 PK 會繼續到倒數結束，對方房間的計分板停在原處。現在這兩處同樣呼叫 `finish_pk_on_stream_end(room_id, reason="host_disconnected")`。
+- #151：
+  - `pk_start`：組員把它放進白名單，但沒有對應的處理分支，會落到最後的整房廣播。任何觀眾都能送出偽造的 `pk_start`，讓全房顯示假的 PK 面板。現在客戶端送來的 `pk_start` 直接丟棄（伺服器自己送的 `pk_start` 不受影響）。
+  - `pk` 欄位：組員前端收到任何帶 `pk` 的封包都會顯示計分板。聊天、背景音樂等封包會整包轉送，觀眾可以藉此偽造比分。現在所有客戶端封包一進來就移除 `pk` 欄位。
+- #154：本分支 v58 已在 `"host_username"` 後補逗號並加入 `"allow_viewer_interactions"`（#128）。組員版本在同一處把 `"host_username"` 重寫成加逗號的版本，再加 `"pk"`。整合時：
+  - `allow_viewer_interactions` 那行補逗號（原文保留為註解）；
+  - 組員重寫的 `"host_username"` 與現有那行完全相同，重複的鍵沒有意義，所以在組員的標記區塊內保留為註解；
+  - 組員的 `"pk": active_pk_payload` 原樣保留。
+- #157：
+  - 組員原文：`duration_sec = int((invite or {}).get("duration_sec") or packet.get("duration_sec") or invite.get("duration") or 180)`，保留為註解。
+  - 問題：邀請資料只有 `duration` 欄位，所以實際採用的是被邀請方 `pk_respond` 封包裡的 `duration_sec`。接受方可以任意把 PK 改成 10 秒到 1 小時。
+  - 新程式：`duration_sec = int(invite.get("duration") or 180)`，只用發起方邀請時已驗證過的時長。
+
+#### #159～#171 `index.html`
+- 組員的 8 段（#160、#162、#163、#164、#167、#168、#169、#171）逐位元組原樣插入，標記不變。#163 的內容與標記也不變，只是位置不同。
+- #163 位置調整：組員把發起列與邀請提示條放在操作列內（`#filterStatus` 後面）。操作列在手機直向已經沒有空間（見 #137），再加一個輸入框與按鈕會把「離開」按鈕擠出畫面。所以原樣移到聊天室上方（`#userListBar` 之後），兩處都留下 Yanxi 的說明註解。
+- #161 相容樣式：
+  1. 發起列與邀請提示條在聊天室中的配色、輸入框與按鈕樣式。
+  2. 觀眾正在使用 AR 互動工具時（畫面上有 `.lc-ix-capture`），PK 面板 `opacity: .4`、`pointer-events: none`，不擋住瞄準臉部。
+  3. 手機（≤768px）的 PK 面板改為精簡版，靠左並避開右上角的螢幕分享按鈕。
+  組員的樣式本身沒有修改。
+- #165：
+  - 組員的 `showPkResult()` 先隱藏「結束 PK」，再用結算資料呼叫 `renderPkScoreboard()`。後者只依身分顯示按鈕，所以 PK 結束後主播又看到「結束 PK」。實測發現。
+  - 原文保留為註解，新程式只在 `pkInfo.active !== false` 時顯示。
+- #166：
+  - 組員的 `showPkDeclinedNotice()` 會更新 `#pkDeclinedNotice`，並在 `appendSystemNotice` 存在時呼叫它，但專案裡兩者都沒有。所以邀請被拒絕時，發起方看不到任何提示。
+  - Yanxi 新增 `appendSystemNotice(message)`（聊天室系統訊息＋畫面提示），組員的函式不用修改。
+- #170：組員後端在 PK 發起或結束失敗時回傳 `{type: "error", message}`（例如「找不到該主播或對方目前不在直播間中」）。原前端沒有處理，按下「發起 PK」後畫面毫無反應。現在以 `appendSystemNotice` 顯示。
+- 沒有移植：組員把一行 `// ============` 的縮排從 0 格改成 8 格（只有空白不同）。
+
+#### #172、#173 `static/i18n.js`
+- 中文原文都出自組員的程式碼或後端訊息，Yanxi 只加英、德、馬來文翻譯。
+- 模板涵蓋：「收到來自「…」的跨房 PK 邀請」、「主播「…」拒絕了 PK 邀請」、勝負結算、平手結算、斷線提前結束。
+
+#### #174 `README.md`
+- 在「自拍鏡像開關（v57.5）」之後新增兩段：互動權限（v58）、跨房 PK（組員 youzi 開發，v58 整合）。
+- 分支規範新增 `feat/youzi-version-import`。
+- 程式碼修改紀錄規範新增第 6 條「組員的程式碼」。
+
+#### #175 `YANXI_EDIT_LOG.md` 與 `main.py` 註解文字
+- 新增本章，並依目前檔案重新計算前面各章的「位置（目前行號）」欄（v58 讓 `main.py`、`index.html`、`i18n.js`、`README.md` 的行號往後移）。
+- v58 有幾處插在舊項目的範圍中間，所以部分舊項目的範圍內含 v58 的程式：#15 含 #141、#142、#170；#19 含 #122、#123；#24 含 #126。#24 的結尾改為 #127 之前，不再延伸到 `webrtc_` 分支。
+- v57 的 #22 原本指向白名單修改。那段修改後的程式在 v58 再次被保留為註解（#125），所以 #22 的位置改列 v57 的兩段（原始註解與修改後版本）加上目前白名單中仍標記 `interactive_effect` 的那一行。
+- `main.py` 組員 PK 區塊中 2 行空白行（`pk_invite`、`pk_respond` 結尾 `continue` 前）：組員原檔是 20 個空白，`b85e36f` 移植時被編輯器去掉。現在還原為組員原本的位元組（只有空白，沒有程式內容的變化），組員新增的程式行因此全部與原檔逐字相同或保留為註解。
+- `main.py` 兩行 Yanxi 自己在整合時寫的說明註解，因內容不準確而直接改寫（只動註解文字，不是程式碼，也不是組員的內容）：
+  - `pk_invite` 段落說明原本寫「Yanxi 只在 pk_end 補上一行整合修正」，實際上 `pk_respond` 也有修正（#157），改為同時列出兩處。
+  - `prune_abandoned_rooms` 那行原本寫「同上」，但說明其實在檔案下方的 `cleanup_room_connection`，改為直接寫出函式名稱。
+
+## v58-8. 標記與作者歸屬
+
+1. **組員標記是否保留**：是。
+   - `main.py`：組員 ZIP 有 9 組 `#new add by youzi` … `#new add by youzi end`，整合後仍是 9 組。
+   - `index.html`：組員有 8 組，整合後仍是 8 組。
+   - 以腳本把組員新增的每一行（組員版本相對於 `main` 的 `+` 行）與整合後的檔案逐行比對：
+     - `index.html`：490 行中，489 行逐字相同；1 行（#165）被 Yanxi 修改，原文保留為註解。
+     - `main.py`：398 行中，396 行逐字相同；2 行保留為註解（#154 重複的 `"host_username"`、#157 的時長）。
+     - 比對時發現 `b85e36f` 有 2 行組員的空白行少了行尾的 20 個空白（PK 處理中 `continue` 前的空行，是 Yanxi 移植時編輯器造成的）。已在本章所在的 commit 還原成與組員原檔逐位元組相同，見 #175。
+2. **Yanxi 的標記在哪裡**：
+   - 第一部分：`edit by yanxi - 新增（v58 互動權限）`，以及 `原始程式碼（v58 互動權限修改前，保留備查）`＋`修改後的程式碼（v58 互動權限）`（#120～#143）。
+   - 第二部分：
+     - 每段組員程式碼前一行的 `edit by yanxi - 整合（v58）：以下…由組員 youzi 版本原樣移植`（只說明來源，不是認領）；
+     - `edit by yanxi - 整合修正（v58）`、`edit by yanxi - 新增（v58 整合）`；
+     - 修改組員程式碼時的 `edit by yanxi - 原始程式碼（組員 youzi，整合修正前保留備查）`＋`修改後的程式碼（v58 整合修正）`（#157、#165）。
+3. **是否變更或移除任何標記**：沒有。組員的標記都在原處，沒有改寫成 `edit by yanxi`。`index.html` 的 `#pkInviteBar`／`#pkIncomingModal` 區塊（#163）連同標記整段搬移，標記內容不變。
+4. **無法確認作者的內容**：見 v58-9。
+5. **commit 如何區分**：
+   - `66e16f1` 只有組員的檔案，Git 作者設為 youzi；
+   - `f163a7f` 只有 Yanxi 的互動權限；
+   - `b85e36f` 是整合：組員程式碼原樣，加上 Yanxi 標記過的修正；
+   - 本章所在的 commit 只有文件與兩行 Yanxi 註解文字。
+   - 沒有 squash，`git log`／`git blame` 可以分辨。
+
+## v58-9. 無法確認作者、未移植的內容
+
+| 內容 | 位置 | 判斷 | 處理 |
+|---|---|---|---|
+| ZIP 中與 `main` 相同、沒有標記的檔案 | v58-2「與 `main` 逐位元組相同」及「只有換行字元不同」所列的檔案 | 團隊的共同基準（`main`），不是組員這次的修改；個別作者無法從 ZIP 判斷 | 不移植（本分支已有相同內容），不標記任何作者 |
+| `main.py` 的 20 行 `\r\r\n` 變成「該行＋一個空行」 | 密碼相關函式（`invalidate_user_sessions`、`verify_current_password` 等） | 只有換行字元與空行不同、沒有標記，很可能是編輯器自動轉換，無法確認 | 不移植，保留本分支的位元組 |
+| `main.py` 刪除 `main` 原本的 `"host_username": ... else ""`（沒有逗號）那一行 | `role_assignment` | 組員在 PK 標記區塊內重寫了同一行，但原行的刪除本身沒有標記，也沒有保留為註解 | 本分支在 v58 第一部分已將原行保留為註解並補逗號（#128），不需要再刪除任何行 |
+| `index.html` 一行 `// ====` 的縮排 | AR 濾鏡渲染引擎標題 | 只有空白不同、沒有標記 | 不移植 |
+
+## v58-10. 測試結果
+
+測試環境：
+
+- Windows 11、Chrome 158。
+- 伺服器跑在暫存資料夾中的專案副本（`127.0.0.1:8001`）。資料庫是以唯讀方式備份出來的副本，專案的 `livecast.db` 沒有被寫入。
+- 三個獨立的 Chrome 程序（各自的使用者設定檔與帳號），透過真實 WebSocket 與 WebRTC 連線：
+  - 主播 h；
+  - 帳號 a（權限測試時是觀眾，PK 測試時是另一個房間的主播）；
+  - 觀眾 b。
+
+| 測試 | 結果 | 說明 |
+|---|---|---|
+| 互動權限：後端 | 55／55（整合前、整合後各跑一次） | 預設開啟、開／關、進行中 session 代送 cancel end、偽造封包（觀眾、訪客、他房主播、`allowed` 非布林、偽造 sender）、兩個房間互不影響、禮物與聊天不受影響、主播換分頁後狀態保留、新房間沿用上次的關閉、註冊／登入／重複帳號／401 |
+| 互動權限：三個瀏覽器實測 | 整合前 30／30；整合後第一次 28／30、第二次 30／30 | 四種特效以 CDP 真實滑鼠輸入，並量測觀眾 A 實際收到的 WebRTC 影格中的特效像素。關閉後 62ms 內觀眾 A 的工具關閉；觀眾 B 開著的選單即時更新；偽造封包；關閉時送禮；英、德、馬來文；重新開啟；自拍鏡像開關不受影響。整合後第一次的 2 項失敗都是「臉部塗鴉在觀眾畫面中」：那次的未互動基準雜訊是 1.77%（第二次為 0.0%），塗鴉 1.32% 沒有超過「基準＋0.5%」。主播端兩次都有收到並合成塗鴉（session 數 1），第二次全部通過，判斷為量測雜訊，不是功能退步 |
+| 互動權限：主播重新進房 | 通過 | 主播在關閉狀態離開，開新房間後主播與觀眾都是關閉；測試後已改回開啟 |
+| 跨房 PK：兩個房間、三個瀏覽器 | 32／32 | 主播與觀眾的介面顯示、邀請不存在的主播（顯示錯誤）、觀眾送 `pk_invite` 被拒、邀請只送到對方主播、拒絕（發起方看到提示）、接受、接受方偽造 3600 秒（仍為 180 秒）、雙方名稱與 0:0、「結束 PK」只有主播看得到、倒數、R1 送熱氣球三個畫面都 +100、禮物通知傳到對方房間、偽造 `pk_start` 與帶 `pk` 的聊天不影響比分、觀眾送 `pk_end` 被拒、PK 中再次邀請被拒、觀眾重新整理後恢復面板與分數、對方主播手動結束（三個畫面顯示勝者）、結束後送禮不改分數、8 秒後面板收起且主播的發起列恢復、10 秒 PK 時間到（平手、`reason=time_up`）、對方主播離開（`reason=host_disconnected`，本房觀眾也看到） |
+| PK 第一次執行 | 31／32 → 修正後 32／32 | 第一次發現 #165（PK 結束後主播又看到「結束 PK」），修正後整套重跑 |
+| PK 多國語言 | 通過 | 中、英、德、馬來文：狀態、按鈕、輸入框提示、結算文字、拒絕提示 |
+| PK 版面 | 通過（模擬） | 桌面、375×812、320×640、844×390：PK 面板在畫面內，手機版避開螢幕分享按鈕。觀眾選擇臉部塗鴉時，面板 `opacity 0.4`、`pointer-events none`。各尺寸操作列都沒有溢出 |
+| 手機操作列 | 104／104 | 13 種尺寸（320～1366）× 4 種語言 × 字幕按鈕開／關，「離開」按鈕都在畫面內 |
+| 主播視窗被完全遮住（occlusion test2） | 通過 | 主播視窗被觀眾 A 的視窗完全蓋住（覆蓋率 1.0）：觀眾 A 以真實滑鼠灌酒，主播端持續以 24fps 合成（session 1），觀眾 A 收到的畫面特效約 2.3% |
+| 主控台錯誤 | 通過 | 以訪客身分開啟直播間：沒有錯誤；PK 程式與 `appendSystemNotice` 正常載入 |
+| 組員程式碼逐行比對 | 通過 | 見 v58-8 第 1 點 |
+
+## v58-11. 未驗證項目與風險
+
+- **未驗證**：
+  - 手機實機（iOS Safari、Android Chrome）、Firefox、Safari；
+  - 真實攝影機與真人；
+  - 兩台不同電腦之間的 PK（時鐘差）；
+  - 正式部署環境（TURN、多個 worker）。
+- **PK 倒數使用伺服器的 `ends_at`（Unix 秒）**：前端用本機時鐘計算剩餘時間。客戶端時鐘與伺服器差很多時，倒數會不準（結算仍以伺服器為準）。本次測試都在同一台電腦上。
+- **伺服器狀態都在記憶體**：PK、互動權限偏好在伺服器重新啟動後都會消失。也不支援多個 worker。
+- **禮物沒有頻率限制**：組員的 PK 計分直接使用禮物次數，觀眾快速連送會快速加分。這是既有行為（禮物原本就沒有限速），本次沒有修改。
+- **PK 面板位置**：PK 面板在畫面上方（組員設計），結算結果會蓋住上方約 8 秒。觀眾使用 AR 工具時面板半透明，但主播臉部若在畫面最上方，仍可能被部分遮住。
+- **組員保留的未使用程式**：`sendCustomPkInvite()`、`startPkCountdownFromPk()` 沒有被呼叫。前者引用不存在的元素與 `ws` 變數，呼叫時會出錯。依「不可刪除程式碼」原則原樣保留。
+- **`socket.onmessage` 開頭的 `JSON.parse`**：組員的程式在 `try` 外面再解析一次。伺服器只送 JSON，目前沒有影響；若收到非 JSON 訊息，會在主控台出現未捕捉的例外。依「盡量不改組員程式」原則保留。
+
+> 測試輸出（截圖、比對數據、測試腳本）保存在本機暫存資料夾，未納入版控。

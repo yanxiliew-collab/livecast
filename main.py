@@ -450,7 +450,7 @@ async def prune_abandoned_rooms():
             room.is_active = False
             active_rooms.pop(room_id, None)
             await manager.broadcast(room_id, json.dumps({"type": "stream_ended", "message": "主播已離開頻道，直播已結束。"}))
-            await finish_pk_on_stream_end(room_id, reason="host_disconnected")  # edit by yanxi - 整合修正（v58）：同上，清除被放棄房間的 PK
+            await finish_pk_on_stream_end(room_id, reason="host_disconnected")  # edit by yanxi - 整合修正（v58）：與 cleanup_room_connection 的整合修正相同，清除被放棄房間的 PK
 
 @app.get("/api/rooms")
 async def list_rooms():
@@ -1197,7 +1197,7 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                     continue
 
                 # edit by yanxi - 整合（v58）：以下跨房 PK 封包處理（pk_invite／pk_respond／pk_end）由組員 youzi 版本原樣移植；
-                #   Yanxi 只在 pk_end 補上一行整合修正（已標記）
+                #   Yanxi 只在 pk_respond（PK 時長只採用發起方設定）與 pk_end（移除結束的 PK 紀錄）兩處補上整合修正（已標記）
                 #new add by youzi
                 if p_type == "pk_invite":
                     if not auth_username or not room_meta or room_meta.host_username != auth_username:
@@ -1264,7 +1264,7 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                         "room_b": target_room_id,
                         "duration": duration_sec,
                     })
-
+                    
                     continue
 
                 if p_type == "pk_respond":
@@ -1316,7 +1316,7 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
 
                     # duration = int(invite.get("duration", 180))
                     asyncio.create_task(auto_finish_pk_after_delay(session.pk_id, duration_sec))
-
+                    
                     continue
 
                 if p_type == "pk_end":

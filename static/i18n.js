@@ -877,6 +877,25 @@ malayDictionary.set('連線中…', 'Menyambung…');
  ['互動權限尚未變更，請確認連線後再試一次。','The interaction setting was not changed. Check your connection and try again.','Die Interaktionseinstellung wurde nicht geändert. Prüfe deine Verbindung und versuche es erneut.','Tetapan interaksi tidak diubah. Semak sambungan anda dan cuba lagi.'],
  ['只有主播可以變更觀眾互動特效權限。','Only the host can change viewer interaction permissions.','Nur der Host kann die Interaktionsrechte der Zuschauer ändern.','Hanya hos boleh menukar kebenaran interaksi penonton.']
 ].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
+// edit by yanxi - 新增（v58 整合）：組員 youzi 跨房 PK 介面與後端錯誤訊息的英／德／馬來文翻譯（另立陣列加入，不改動原陣列內容；中文原文出自組員程式碼）
+[
+ ['PK 對戰中','PK battle live','PK-Duell läuft','PK sedang berlangsung'],
+ ['結束 PK','End PK','PK beenden','Tamatkan PK'],
+ ['本房','This room','Dieser Raum','Bilik ini'],
+ ['對方房','Opponent room','Gegnerischer Raum','Bilik lawan'],
+ ['輸入對方ID發起 PK','Enter the other host\'s ID to start a PK','ID des anderen Hosts für ein PK eingeben','Masukkan ID hos lain untuk memulakan PK'],
+ ['發起 PK','Start PK','PK starten','Mulakan PK'],
+ ['收到跨房 PK 邀請','PK invitation received','PK-Einladung erhalten','Jemputan PK diterima'],
+ ['PK 已結束','PK ended','PK beendet','PK tamat'],
+ ['時間到，結算中...','Time\'s up, counting scores...','Zeit abgelaufen, Punkte werden gezählt …','Masa tamat, mengira mata...'],
+ ['對方已拒絕 PK 邀請','The other host declined the PK invitation','Der andere Host hat die PK-Einladung abgelehnt','Hos lain menolak jemputan PK'],
+ ['只有主講人可以發起 PK','Only the host can start a PK','Nur der Host kann ein PK starten','Hanya hos boleh memulakan PK'],
+ ['目前已經在進行 PK','A PK is already in progress','Es läuft bereits ein PK','PK sedang berlangsung'],
+ ['請輸入有效的對方主播帳號','Enter a valid host account','Gib ein gültiges Host-Konto ein','Masukkan akaun hos yang sah'],
+ ['找不到該主播或對方目前不在直播間中','That host was not found or is not live right now','Dieser Host wurde nicht gefunden oder ist gerade nicht live','Hos itu tidak ditemui atau tiada dalam siaran sekarang'],
+ ['對方主播目前正在進行其他 PK','That host is already in another PK','Dieser Host ist bereits in einem anderen PK','Hos itu sedang dalam PK lain'],
+ ['只有參與 PK 的主講人可以結束 PK','Only the hosts in this PK can end it','Nur die Hosts dieses PKs können es beenden','Hanya hos dalam PK ini boleh menamatkannya'],
+].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
 const dictionaries = {en: dictionary, de: germanDictionary, ms: malayDictionary};
 const reverse = new Map([...dictionary, ...germanDictionary, ...malayDictionary].map(([zh,value])=>[value,zh]));
 let lang;
@@ -912,6 +931,14 @@ const templates = [
 ];
 // edit by yanxi - 新增：AR 互動特效聊天室提示模板「使用互動 [特效名稱]」（以 push 加入，不改動原陣列內容）
 templates.push([/^使用互動 \[(.+)\]$/,m=>choose(m[0],`Used [${gift(m[1])}]`,`Verwendet: [${gift(m[1])}]`,`Menggunakan [${gift(m[1])}]`)]);
+// edit by yanxi - 新增（v58 整合）：組員 youzi 跨房 PK 的動態提示（邀請、拒絕、結算）翻譯模板（以 push 加入，不改動原陣列內容）
+templates.push(
+ [/^收到來自「(.+)」的跨房 PK 邀請$/,m=>choose(m[0],`PK invitation from ${m[1]}`,`PK-Einladung von ${m[1]}`,`Jemputan PK daripada ${m[1]}`)],
+ [/^主播「(.+)」拒絕了 PK 邀請$/,m=>choose(m[0],`${m[1]} declined the PK invitation`,`${m[1]} hat die PK-Einladung abgelehnt`,`${m[1]} menolak jemputan PK`)],
+ [/^🏆 PK 結束！勝者：【(.+)】（(.+) (\d+) 分 vs (.+) (\d+) 分）$/,m=>choose(m[0],`🏆 PK over! Winner: ${m[1]} (${m[2]} ${m[3]} vs ${m[4]} ${m[5]})`,`🏆 PK vorbei! Gewinner: ${m[1]} (${m[2]} ${m[3]} vs ${m[4]} ${m[5]})`,`🏆 PK tamat! Pemenang: ${m[1]} (${m[2]} ${m[3]} lwn ${m[4]} ${m[5]})`)],
+ [/^🤝 PK 結束！雙方平手（(.+) (\d+) 分 vs (.+) (\d+) 分）$/,m=>choose(m[0],`🤝 PK over! It's a draw (${m[1]} ${m[2]} vs ${m[3]} ${m[4]})`,`🤝 PK vorbei! Unentschieden (${m[1]} ${m[2]} vs ${m[3]} ${m[4]})`,`🤝 PK tamat! Seri (${m[1]} ${m[2]} lwn ${m[3]} ${m[4]})`)],
+ [/^對方斷線，PK 提前結束（(.+) (\d+) : (\d+) (.+)）$/,m=>choose(m[0],`Opponent disconnected, PK ended early (${m[1]} ${m[2]} : ${m[3]} ${m[4]})`,`Gegner getrennt, PK vorzeitig beendet (${m[1]} ${m[2]} : ${m[3]} ${m[4]})`,`Lawan terputus, PK tamat awal (${m[1]} ${m[2]} : ${m[3]} ${m[4]})`)]
+);
 function translate(value, templateOnly=false) {
  const match=/^(\s*)([\s\S]*?)(\s*)$/.exec(value), text=match[2];
  let result=text;

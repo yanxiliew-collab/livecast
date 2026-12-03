@@ -847,6 +847,77 @@
         .chat-messages > .chat-msg:first-child { margin-top: auto; }
         /* Do not paint role-specific controls until the server confirms the role. */
         html:not([data-room-ready="true"]) .actions-bar > :not(.leave-btn) { display: none !important; }
+        /* new add by youzi */
+        .pk-panel {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(92%, 460px);
+            z-index: 36;
+            margin: 0;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+            color: #fff;
+        }
+        .pk-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .pk-badge {
+            font-weight: 700;
+            color: #ff6b8b;
+        }
+        .pk-timer {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .pk-scoreboard {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+        }
+        .pk-score {
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffd166;
+        }
+        .pk-vs {
+            font-weight: 800;
+            opacity: 0.75;
+        }
+        .pk-invite-bar,
+        .pk-incoming {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: rgba(30, 36, 56, 0.92);
+            color: #fff;
+        }
+        .pk-btn-end {
+            padding: 4px 10px;
+            border: none;
+            border-radius: 6px;
+            background: #ef476f;
+            color: #fff;
+            cursor: pointer;
+        }
+        /* new add by youzi end */
     </style>
     <link rel="stylesheet" href="/static/gift-effects-v2.css?v=20261116-v32">
     <link rel="stylesheet" href="/static/themes.css?v=20261116-v32">
@@ -892,6 +963,32 @@
             <canvas id="giftFxCanvas"></canvas>
             <div id="notificationToastContainer"></div>
             <div id="danmaku-container"></div>
+            <!-- new add by youzi -->
+            <!-- 跨房 PK 狀態與操作面板 -->
+            <div id="pkPanel" class="pk-panel" style="display: none;">
+                <div class="pk-header">
+                    <span id="pkStatusBadge" class="pk-badge">PK 對戰中</span>
+                    <span id="pkTimer" class="pk-timer">00:00</span>
+                    <button id="pkEndBtn" type="button" class="pk-btn-end" style="display: none;">結束 PK</button>
+                </div>
+
+                <div class="pk-scoreboard">
+                    <div class="pk-side">
+                    <div id="pkHostName" class="pk-room-name">本房</div>
+                    <div id="pkHostScore" class="pk-score">0</div>
+                    </div>
+                    <div class="pk-vs">VS</div>
+                    <div class="pk-side">
+                    <div id="pkChallengerName" class="pk-room-name">對方房</div>
+                    <div id="pkChallengerScore" class="pk-score">0</div>
+                    </div>
+                </div>
+                <!-- PK 結算結果顯示區 -->
+                <div id="pkResultBanner" style="display: none; margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: rgba(255, 209, 102, 0.18); border: 1px solid #ffd166; text-align: center; font-weight: 700; color: #ffd166;">
+                </div>
+
+            </div>
+            <!-- new add by youzi end -->
         </div>
 
         <aside class="chat-panel">
@@ -948,7 +1045,19 @@
             <option value="mesh">幾何</option>
         </select>
         <span class="filter-status" id="filterStatus" role="status" aria-live="polite">啟動視訊後可使用</span>
-
+        <!--new add by youzi -->
+        <!-- 主播發起跨房 PK 控制列（可放在直播控制列中） -->
+        <div id="pkInviteBar" class="pk-invite-bar" style="display: none;">
+            <input id="pkTargetRoomInput" type="text" placeholder="輸入對方ID發起 PK" />
+            <button id="pkSendInviteBtn" type="button">發起 PK</button>
+        </div>
+        <!-- 收到跨房 PK 邀請提示條 -->
+        <div id="pkIncomingModal" class="pk-incoming" style="display: none;">
+            <span id="pkIncomingText">收到跨房 PK 邀請</span>
+            <button id="pkAcceptBtn" type="button">接受</button>
+            <button id="pkDeclineBtn" type="button">拒絕</button>
+        </div>
+        <!-- new add by youzi end -->
         <button class="action-btn gift-menu-toggle" id="giftMenuToggle" style="display: none" type="button" title="互動特效" aria-label="互動特效" onclick="toggleGiftMenu()">🎁 互動特效</button>
         <button class="action-btn speech-caption-btn" id="speechCaptionBtn" type="button" hidden title="切換即時語音字幕" aria-label="切換即時語音字幕" aria-pressed="false" onclick="toggleSpeechCaptions()">語音字幕：關閉</button>
         <button class="action-btn danger leave-btn" title="離開直播頻道" aria-label="離開直播頻道" onclick="leaveRoom()">離開</button>
@@ -1408,6 +1517,317 @@
             if (!roomAuthenticated || !authToken) { openAuthGate(message); return false; }
             return true;
         }
+        /* new add by youzi */
+        const pkState = {
+            active: false,
+            pkId: null,
+            pendingInviteId: null,
+            endAtMs: null,
+            timerInterval: null,
+            data: null,
+        };
+
+        const pkPanel = document.getElementById("pkPanel");
+        const pkStatusBadge = document.getElementById("pkStatusBadge");
+        const pkTimer = document.getElementById("pkTimer");
+        const pkEndBtn = document.getElementById("pkEndBtn");
+        const pkHostName = document.getElementById("pkHostName");
+        const pkChallengerName = document.getElementById("pkChallengerName");
+        const pkHostScore = document.getElementById("pkHostScore");
+        const pkChallengerScore = document.getElementById("pkChallengerScore");
+
+        const pkInviteBar = document.getElementById("pkInviteBar");
+        const pkTargetRoomInput = document.getElementById("pkTargetRoomInput");
+        const pkSendInviteBtn = document.getElementById("pkSendInviteBtn");
+
+        const pkIncomingModal = document.getElementById("pkIncomingModal");
+        const pkIncomingText = document.getElementById("pkIncomingText");
+        const pkAcceptBtn = document.getElementById("pkAcceptBtn");
+        const pkDeclineBtn = document.getElementById("pkDeclineBtn");
+
+        function updatePkInviteVisibility() {
+            if (!pkInviteBar) return;
+            const hostNow = (typeof userRole !== "undefined" && userRole === "host") || (typeof isHost !== "undefined" && isHost);
+            pkInviteBar.style.display = (hostNow && !pkState.active) ? "flex" : "none";
+        }
+
+        function formatPkSeconds(totalSec) {
+            const safe = Math.max(0, Math.floor(totalSec));
+            const m = String(Math.floor(safe / 60)).padStart(2, "0");
+            const s = String(safe % 60).padStart(2, "0");
+            return `${m}:${s}`;
+        }
+        
+        function sendCustomPkInvite() {
+                const target = (document.getElementById("pkTargetInput")?.value || "").trim();
+                const rawSec = parseInt(document.getElementById("pkDurationInput")?.value || "180", 10);
+                const durationSec = Number.isFinite(rawSec) ? Math.max(10, Math.min(3600, rawSec)) : 180;
+
+                if (!target || !ws || ws.readyState !== WebSocket.OPEN) return;
+                ws.send(JSON.stringify({
+                    type: "pk_invite",
+                    target,
+                    duration_sec: durationSec,
+                    duration: durationSec,
+                }));
+            }
+
+        function startPkCountdownFromPk(pkInfo, fallbackDurationSec = 180) {
+            stopPkCountdown();
+
+            let endMs = null;
+            if (pkInfo && pkInfo.ends_at) {
+                // 若後端 ends_at 為秒（小於 1e12），轉為毫秒；若已是毫秒則直接使用
+                endMs = pkInfo.ends_at < 1e12 ? pkInfo.ends_at * 1000 : pkInfo.ends_at;
+            } else {
+                const dur = Number(pkInfo?.duration_sec ?? pkInfo?.duration ?? fallbackDurationSec) || 180;
+                endMs = Date.now() + dur * 1000;
+            }
+
+            pkState.endAtMs = endMs;
+
+            const tick = () => {
+                const remainSec = Math.max(0, (pkState.endAtMs - Date.now()) / 1000);
+                if (pkTimer) pkTimer.textContent = formatPkSeconds(remainSec);
+                if (remainSec <= 0) {
+                stopPkCountdown();
+                }
+            };
+
+            tick();
+            pkState.timerInterval = setInterval(tick, 500);
+        }
+
+        function stopPkCountdown() {
+            if (pkState.timerInterval) {
+                clearInterval(pkState.timerInterval);
+                pkState.timerInterval = null;
+            }
+            pkState.endAtMs = null;
+        }
+
+        function renderPkScoreboard(pkInfo) {
+            if (!pkInfo || !pkPanel) return;
+            pkState.data = pkInfo;
+            pkPanel.style.display = "block";
+
+            const hostRoom = pkInfo.host_room || pkInfo.room_a || "房A";
+            const challengerRoom = pkInfo.challenger_room || pkInfo.room_b || "房B";
+            const scores = pkInfo.scores || {};
+            const hostNow = (typeof userRole !== "undefined" && userRole === "host");
+
+            if (pkHostName) pkHostName.textContent = pkInfo.host_title || pkInfo.host_a || `房間 ${hostRoom}`;
+            if (pkChallengerName) pkChallengerName.textContent = pkInfo.challenger_title || pkInfo.host_b || `房間 ${challengerRoom}`;
+            if (pkHostScore) pkHostScore.textContent = scores[pkInfo.host_a] ?? scores[hostRoom] ?? pkInfo.host_score ?? 0;
+            if (pkChallengerScore) pkChallengerScore.textContent = scores[pkInfo.host_b] ?? scores[challengerRoom] ?? pkInfo.challenger_score ?? 0;
+
+            if (pkEndBtn) {
+                pkEndBtn.style.display = hostNow ? "inline-block" : "none";
+            }
+        }
+
+        function resetPkUI(statusLabel = "") {
+            pkState.active = false;
+            pkState.pkId = null;
+            pkState.data = null;
+            stopPkCountdown();
+            if (statusLabel && pkStatusBadge) {
+                pkStatusBadge.textContent = statusLabel;
+                setTimeout(() => {
+                if (!pkState.active && pkPanel) {
+                    pkPanel.style.display = "none";
+                }
+                }, 4000);
+            } else if (pkPanel) {
+                pkPanel.style.display = "none";
+            }
+            updatePkInviteVisibility();
+        }
+
+        function sendPkMessage(packet) {
+            const activeSocket = (typeof socket !== "undefined" && socket) ? socket : ((typeof ws !== "undefined" && ws) ? ws : null);
+            if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+                activeSocket.send(JSON.stringify(packet));
+            }
+        }
+
+        function handlePkSocketMessage(msg) {
+            if (!msg || !msg.type) return false;
+
+            if (msg.type === "pk_invite") {
+                pkState.pendingInvite = {   
+                    invite_id: msg.invite_id || msg.id || null,
+                    sender: msg.sender || null,
+                    from_room: msg.from_room || msg.from_room_id || msg.room_a || null,
+                    duration: msg.duration_sec ?? msg.duration ?? 180,
+                };
+                if (pkIncomingText) {
+                    const inviter = msg.sender || msg.from_room || msg.from_room_id || "其他主播";
+                    pkIncomingText.textContent = `收到來自「${inviter}」的跨房 PK 邀請`;
+                }
+                if (pkIncomingModal) pkIncomingModal.style.display = "flex";
+                return true;
+            }
+
+            if (msg.type === "pk_start") {
+                pkState.active = true;
+                pkState.pkId = msg.pk_id || (msg.pk && msg.pk.pk_id) || null;
+                if (pkIncomingModal) pkIncomingModal.style.display = "none";
+                if (pkResultBanner) pkResultBanner.style.display = "none";
+                if (pkStatusBadge) pkStatusBadge.textContent = "PK 對戰中";
+                renderPkScoreboard(msg.pk || msg);
+                // 優先使用後端統一的 ends_at 時間戳，確保雙方倒數一致
+                const targetTime = (msg.pk && msg.pk.ends_at) || msg.ends_at || msg.duration_sec || 180;
+                startPkCountdown(targetTime);
+                updatePkInviteVisibility();
+                return true;
+            }
+
+            if (msg.type === "pk_declined") {
+                // pkState.pendingInviteId = null;
+                // if (pkIncomingModal) pkIncomingModal.style.display = "none";
+                // if (pkStatusBadge) {
+                // pkStatusBadge.textContent = msg.reason === "room_closed" ? "對方房間已關閉，PK 取消" : "PK 邀請已拒絕";
+                // if (pkPanel) pkPanel.style.display = "block";
+                // }
+                // resetPkUI(msg.reason === "room_closed" ? "對方房間已關閉，PK 取消" : "PK 邀請已拒絕");
+                // return true;
+                const decliner = msg.sender || msg.declined_by || "對方";
+                showPkDeclinedNotice(`主播「${decliner}」拒絕了 PK 邀請`);
+                return true;
+            }
+
+            if (msg.type === "pk_result") {
+                showPkResult(msg);
+                return true;
+            }
+
+            if (msg.type === "action_notice") {
+                // 只有在 PK 進行中且後端有回傳 active 的 pk 資料時才更新比分
+                if (msg.pk && msg.pk.active && pkState.active) {
+                    renderPkScoreboard(msg.pk);
+                }
+                return false; // 讓原本的禮物動畫與聊天室通知繼續執行
+            }
+
+            return false;
+        }
+        function respondPkInvite(accepted) {
+            const inv = pkState.pendingInvite || {};
+            sendPkMessage({
+                type: "pk_respond",
+                accepted: accepted,
+                accept: accepted,
+                invite_id: inv.invite_id,
+                target: inv.sender,
+                from_room_id: inv.from_room,
+                duration: inv.duration ?? 180,
+                duration_sec: inv.duration ?? 180,
+            });
+            pkState.pendingInvite = null;
+            if (pkIncomingModal) pkIncomingModal.style.display = "none";
+        }
+
+        pkAcceptBtn?.addEventListener("click", () => respondPkInvite(true));
+        pkDeclineBtn?.addEventListener("click", () => respondPkInvite(false));
+
+        function showPkDeclinedNotice(message = "對方已拒絕 PK 邀請") {
+            // 確保不顯示計分板與倒數計時
+            pkState.active = false;
+            pkState.pendingInviteId = null;
+            stopPkCountdown();
+            if (pkPanel) pkPanel.style.display = "none";
+            if (pkIncomingModal) pkIncomingModal.style.display = "none";
+            updatePkInviteVisibility();
+
+            // 僅顯示簡短拒絕提示
+            const noticeEl = document.getElementById("pkDeclinedNotice");
+            if (noticeEl) {
+                noticeEl.textContent = message;
+                noticeEl.style.display = "block";
+                clearTimeout(noticeEl._hideTimer);
+                noticeEl._hideTimer = setTimeout(() => {
+                noticeEl.style.display = "none";
+                }, 3000);
+            }
+            if (typeof appendSystemNotice === "function") {
+                appendSystemNotice(message);
+            }
+        }
+
+        const pkResultBanner = document.getElementById("pkResultBanner");
+
+        function startPkCountdown(endsAtSecOrDuration = 180) {
+            stopPkCountdown();
+            // 支援後端傳來的 unix timestamp (ends_at) 或秒數
+            if (endsAtSecOrDuration > 1e9) {
+                pkState.endAtMs = endsAtSecOrDuration * 1000;
+            } else {
+                pkState.endAtMs = Date.now() + endsAtSecOrDuration * 1000;
+            }
+
+            const tick = () => {
+                const remainSec = Math.max(0, (pkState.endAtMs - Date.now()) / 1000);
+                if (pkTimer) pkTimer.textContent = formatPkSeconds(remainSec);
+
+                if (remainSec <= 0) {
+                stopPkCountdown();
+                // 1. 本地立即鎖定 PK 為結束狀態，避免時間到後送的禮物再改動畫面比分
+                pkState.active = false;
+                if (pkStatusBadge) pkStatusBadge.textContent = "時間到，結算中...";
+                if (pkEndBtn) pkEndBtn.style.display = "none";
+                }
+            };
+
+            tick();
+            pkState.timerInterval = setInterval(tick, 250);
+        }
+
+        function showPkResult(msg) {
+            pkState.active = false;
+            pkState.pkId = null;
+            stopPkCountdown();
+            if (pkTimer) pkTimer.textContent = "00:00";
+            if (pkEndBtn) pkEndBtn.style.display = "none";
+
+            // 更新最終定格分數
+            if (msg.pk) {
+                renderPkScoreboard(msg.pk);
+            }
+
+            const scores = msg.scores || (msg.pk && msg.pk.scores) || {};
+            const hostA = msg.host_a || (msg.pk && msg.pk.host_a) || "紅方";
+            const hostB = msg.host_b || (msg.pk && msg.pk.host_b) || "藍方";
+            const scoreA = scores[hostA] ?? 0;
+            const scoreB = scores[hostB] ?? 0;
+
+            let resultText = "";
+            if (msg.reason === "host_disconnected") {
+                resultText = `對方斷線，PK 提前結束（${hostA} ${scoreA} : ${scoreB} ${hostB}）`;
+            } else if (msg.winner === "draw" || scoreA === scoreB) {
+                resultText = `🤝 PK 結束！雙方平手（${hostA} ${scoreA} 分 vs ${hostB} ${scoreB} 分）`;
+            } else {
+                const winnerName = msg.winner || (scoreA > scoreB ? hostA : hostB);
+                resultText = `🏆 PK 結束！勝者：【${winnerName}】（${hostA} ${scoreA} 分 vs ${hostB} ${scoreB} 分）`;
+            }
+
+            if (pkStatusBadge) pkStatusBadge.textContent = "PK 已結束";
+            if (pkPanel) pkPanel.style.display = "block";
+            if (pkResultBanner) {
+                pkResultBanner.textContent = resultText;
+                pkResultBanner.style.display = "block";
+            }
+
+            // 8 秒後自動收起面板，並恢復主播的「發起 PK」按鈕
+            setTimeout(() => {
+                if (!pkState.active) {
+                if (pkPanel) pkPanel.style.display = "none";
+                if (pkResultBanner) pkResultBanner.style.display = "none";
+                updatePkInviteVisibility();
+                }
+            }, 8000);
+        }
+        /* new add by youzi end */
 
         async function initWebSocket(room) {
             roomAuthenticated = false;
@@ -1461,6 +1881,10 @@
             };
 
             socket.onmessage = (event) => {
+                // new add by youzi
+                const data = JSON.parse(event.data);
+                if (handlePkSocketMessage(data)) return;
+                // new add by youzi end 
                 try {
                     const packet = JSON.parse(event.data);
 
@@ -1531,6 +1955,18 @@
 						updateBgmControls();
 						roomReady = true;
                         document.documentElement.dataset.roomReady = "true";
+                        /* new add by youzi */
+                        if (packet.pk && packet.pk.active) {
+							pkState.active = true;
+							pkState.pkId = packet.pk.pk_id || null;
+							if (pkResultBanner) pkResultBanner.style.display = "none";
+							if (pkStatusBadge) pkStatusBadge.textContent = "PK 對戰中";
+							renderPkScoreboard(packet.pk);
+							const targetTime = packet.pk.ends_at || packet.pk.duration_sec || 180;
+							startPkCountdown(targetTime);
+							updatePkInviteVisibility();
+						}
+                        /*new add by youzi end */
 						flushPendingActions();
                         updateRoomMediaStatus();
                         (packet.publishers || []).forEach(name => { if (name !== userName) { knownPublishers.add(name); signal("webrtc_ready", name); } });
@@ -1538,6 +1974,12 @@
 						appendChat("系統", `身分指派: ${currentRoleText.innerText}`, false);
 						return;
 					}
+                    // new add by youzi
+                    updatePkInviteVisibility();
+                    if (typeof data !== "undefined" && data.pk) {
+                        renderPkScoreboard(data.pk);
+                    }
+                    // new add by youzi end
 
                     if (packet.type === "cohost_request_incoming") {
                         if (userRole === "host" || userName === packet.host_username) {
@@ -1955,7 +2397,7 @@
             updateGridLayout();
         }
 
-// ============================================
+        // ============================================
         // 核心演算法：多模式 AR 濾鏡渲染引擎 (v30 Illustrated Filters)
         // ============================================
         let currentFilter = "none";
@@ -3440,6 +3882,52 @@
             }
             stopStreamLocally();
         });
+        /* new add by youzi */
+        pkSendInviteBtn?.addEventListener("click", () => {
+            const targetRoomId = (pkTargetRoomInput?.value || "").trim();
+            if (!targetRoomId) return;
+            const activeRoomId = (typeof roomId !== "undefined") ? roomId : ((typeof currentRoomId !== "undefined") ? currentRoomId : undefined);
+            sendPkMessage({
+                type: "pk_invite",
+                target: targetRoomId,
+                target_room_id: targetRoomId,
+                from_room_id: activeRoomId,
+            });
+        });
+
+        // pkAcceptBtn?.addEventListener("click", () => {
+        //     if (!pkState.pendingInviteId) return;
+        //     sendPkMessage({
+        //         type: "pk_respond",
+        //         invite_id: pkState.pendingInviteId,
+        //         accepted: true,
+        //         accept: true,
+        //     });
+        //     pkState.pendingInviteId = null;
+        //     if (pkIncomingModal) pkIncomingModal.style.display = "none";
+        // });
+
+        // pkDeclineBtn?.addEventListener("click", () => {
+        //     if (!pkState.pendingInviteId) return;
+        //     sendPkMessage({
+        //         type: "pk_respond",
+        //         invite_id: pkState.pendingInviteId,
+        //         accepted: false,
+        //         accept: false,
+        //     });
+        //     pkState.pendingInviteId = null;
+        //     if (pkIncomingModal) pkIncomingModal.style.display = "none";
+        // });
+
+        pkEndBtn?.addEventListener("click", () => {
+            const activeRoomId = (typeof roomId !== "undefined") ? roomId : ((typeof currentRoomId !== "undefined") ? currentRoomId : undefined);
+            sendPkMessage({
+                type: "pk_end",
+                pk_id: pkState.pkId,
+                room_id: activeRoomId,
+            });
+        });
+        /* new add by youzi end */
     </script>
 <script src="/static/independent-media-v43.js?v=45"></script>
 </body>

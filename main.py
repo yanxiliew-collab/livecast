@@ -18,6 +18,12 @@ import math
 import base64
 from contextlib import closing
 
+#new add by youzi
+import time
+from typing import Dict, Optional
+from pydantic import Field
+#new add by youzi end
+
 app = FastAPI(title="LiveCast API", version="1.3")
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -52,6 +58,163 @@ class RoomState(BaseModel):
     publishers: List[str] = Field(default_factory=list)
     created_at: float = Field(default_factory=time.monotonic)
     host_joined: bool = False
+
+#new add by youzi
+GIFT_SCORE_MAP = {
+    "玫瑰花": 10,
+    "星光補給": 50,
+    "熱氣球": 100,
+    "摩天輪": 200,
+    "特斯拉": 500,
+    "大別墅": 1000,
+    }
+
+class CrossRoomPKSession(BaseModel):
+    pk_id: str
+    room_a: str
+    host_a: str
+    room_b: str
+    host_b: str
+    scores: Dict[str, int] = Field(default_factory=dict)  # key 為主播帳號
+    ends_at: Optional[float] = None
+    active: bool = True
+
+active_pk_sessions: Dict[str, CrossRoomPKSession] = {}
+room_to_pk: Dict[str, str] = {}           # room_id -> pk_id
+pending_pk_invites: Dict[str, dict] = {}   # target_host -> 邀請資訊
+
+def find_host_room(target_username: str) -> Optional[str]:
+    """依目標主播帳號找出目前開播且已連線的 room_id"""
+    for r_id, room in active_rooms.items():
+        if room.is_active and room.host_username == target_username and manager.is_user_connected(r_id, target_username):
+            return r_id
+    return None
+
+def get_pk_session_by_room(room_id: str) -> Optional[CrossRoomPKSession]:
+    pk_id = room_to_pk.get(room_id)
+    if not pk_id:
+        return None
+    session = active_pk_sessions.get(pk_id)
+    if session and session.active:
+        return session
+    return None
+
+def build_cross_pk_payload(session: Optional[CrossRoomPKSession]) -> Optional[dict]:
+    if not session:
+        return None
+    return {
+        "pk_id": session.pk_id,
+        "active": session.active,
+        "room_a": session.room_a,
+        "host_a": session.host_a,
+        "room_b": session.room_b,
+        "host_b": session.host_b,
+        "scores": dict(session.scores),
+        "ends_at": session.ends_at,
+    }
+
+async def broadcast_to_pk_rooms(session: CrossRoomPKSession, packet: dict):
+    raw = json.dumps(packet)
+    for r_id in (session.room_a, session.room_b):
+        if r_id:
+            await manager.broadcast(r_id, raw, exclude=None)
+
+async def finalize_pk_session(session: CrossRoomPKSession, reason: str = "time_up"):
+    """結束 PK、計算勝負、清理房間映射，並廣播 pk_result 給雙方房間"""
+    if not session or not session.active:
+        return  # 避免重複結算
+
+    session.active = False
+    room_to_pk.pop(session.room_a, None)
+    room_to_pk.pop(session.room_b, None)
+
+    score_a = session.scores.get(session.host_a, 0)
+    score_b = session.scores.get(session.host_b, 0)
+    if score_a > score_b:
+        winner = session.host_a
+    elif score_b > score_a:
+        winner = session.host_b
+    else:
+        winner = "draw"
+
+    result_payload = {
+        "type": "pk_result",
+        "pk_id": session.pk_id,
+        "reason": reason,
+        "winner": winner,
+        "host_a": session.host_a,
+        "host_b": session.host_b,
+        "room_a": session.room_a,
+        "room_b": session.room_b,
+        "scores": dict(session.scores),
+        "pk": build_cross_pk_payload(session),
+    }
+    await broadcast_to_pk_rooms(session, result_payload)
+
+
+async def auto_finish_pk_after_delay(pk_id: str, duration_sec: float):
+    """背景計時器：倒數結束後自動結算並廣播結果"""
+    await asyncio.sleep(max(0, duration_sec))
+    session = active_pk_sessions.get(pk_id)
+    if session and session.active:
+        await finalize_pk_session(session, reason="time_up")
+
+def cleanup_pk_for_room(room_id: str):
+    """清理某個房間對應的跨房 PK 狀態，避免另一方殘留卡住"""
+    pk_id = room_to_pk.pop(room_id, None)
+    if not pk_id:
+        return
+    session = active_pk_sessions.get(pk_id)
+    if not session:
+        return
+    session.active = False
+    session.ends_at = None
+    other_room = session.room_b if session.room_a == room_id else session.room_a
+    if other_room:
+        room_to_pk.pop(other_room, None)
+
+async def finish_pk_on_stream_end(room_id: str, reason: str = "stream_ended"):
+    session = get_pk_session_by_room(room_id)
+    if not session or not session.active:
+        return
+
+    session.active = False
+    room_to_pk.pop(session.room_a, None)
+    room_to_pk.pop(session.room_b, None)
+
+    scores = dict(session.scores)
+    score_a = scores.get(session.host_a, 0)
+    score_b = scores.get(session.host_b, 0)
+
+    # 判定勝負：若任一方結束直播，可依分數判定，或讓仍在線的一方獲勝（視你的規則擇一）
+    if room_id == session.room_a and score_b >= score_a:
+        winner = session.host_b
+    elif room_id == session.room_b and score_a >= score_b:
+        winner = session.host_a
+    elif score_a > score_b:
+        winner = session.host_a
+    elif score_b > score_a:
+        winner = session.host_b
+    else:
+        winner = "draw"
+
+    active_pk_sessions.pop(session.pk_id, None)
+
+    result_payload = {
+        "type": "pk_result",
+        "pk_id": session.pk_id,
+        "reason": reason,
+        "ended_room": room_id,
+        "room_a": session.room_a,
+        "host_a": session.host_a,
+        "room_b": session.room_b,
+        "host_b": session.host_b,
+        "scores": scores,
+        "winner": winner,
+        "pk": build_cross_pk_payload(session),
+    }
+    await broadcast_to_pk_rooms(session, result_payload)
+#new add by youzi end
 
 active_rooms: Dict[str, RoomState] = {}
 sessions: Dict[str, str] = {}
@@ -165,6 +328,11 @@ class ConnectionManager:
         except Exception:
             self.disconnect(room_id, ws)
 
+    #new add by youzi
+    async def send_personal_message(self, ws: WebSocket, packet: dict, room_id: str = ""):
+        await self._safe_send(ws, json.dumps(packet), room_id)
+    #new add by youzi end
+
 manager = ConnectionManager()
 
 @app.get("/")
@@ -221,26 +389,46 @@ async def update_user_theme(req: ThemeRequest, authorization: Optional[str] = He
             raise HTTPException(status_code=404, detail="找不到帳號")
     return {"username": username, "theme": req.theme}
 
-def invalidate_user_sessions(username):
-    for token, owner in list(sessions.items()):
-        if owner.casefold() == username.casefold():
-            sessions.pop(token, None)
-
-def verify_current_password(db, username, password):
-    row = db.execute("SELECT password_hash, salt FROM users WHERE username = ?", (username,)).fetchone()
-    if not row or not hmac.compare_digest(hash_password(password, row[1])[0], row[0]):
-        raise HTTPException(status_code=400, detail="Current password is incorrect")
-
-@app.post("/api/user/password")
-async def change_password(req: PasswordChangeRequest, authorization: Optional[str] = Header(None)):
-    username = authenticated_username(authorization)
-    with closing(sqlite3.connect(DB_PATH)) as db, db:
-        verify_current_password(db, username, req.password)
-        digest, salt = hash_password(req.new_password)
-        db.execute("UPDATE users SET password_hash=?, salt=? WHERE username=?", (digest, salt, username))
-    invalidate_user_sessions(username)
-    return {"status": "success"}
-
+def invalidate_user_sessions(username):
+
+    for token, owner in list(sessions.items()):
+
+        if owner.casefold() == username.casefold():
+
+            sessions.pop(token, None)
+
+
+
+def verify_current_password(db, username, password):
+
+    row = db.execute("SELECT password_hash, salt FROM users WHERE username = ?", (username,)).fetchone()
+
+    if not row or not hmac.compare_digest(hash_password(password, row[1])[0], row[0]):
+
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+
+
+
+@app.post("/api/user/password")
+
+async def change_password(req: PasswordChangeRequest, authorization: Optional[str] = Header(None)):
+
+    username = authenticated_username(authorization)
+
+    with closing(sqlite3.connect(DB_PATH)) as db, db:
+
+        verify_current_password(db, username, req.password)
+
+        digest, salt = hash_password(req.new_password)
+
+        db.execute("UPDATE users SET password_hash=?, salt=? WHERE username=?", (digest, salt, username))
+
+    invalidate_user_sessions(username)
+
+    return {"status": "success"}
+
+
+
 @app.post("/api/logout")
 async def logout(authorization: Optional[str] = Header(None)):
     if authorization and authorization.startswith("Bearer "):
@@ -368,6 +556,9 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                     "ping", "join", "close_room", "cohost_request", "cohost_response",
                     "cohost_hangup", "youtube_music", "chat", "caption", "caption_clear", "action_notice",
                     "webrtc_offer", "webrtc_answer", "webrtc_ice", "webrtc_ready",
+                    #new add by youzi
+                    "pk_invite", "pk_respond", "pk_end","pk_start",
+                    #new add by youzi end
                     "video_start", "video_stop", "stress_probe"
                 }:
                     continue
@@ -479,6 +670,41 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                         continue
                     packet["content"] = f"送出 [{gift}]"
 
+                    #new add by youzi
+                    pk_session = get_pk_session_by_room(room_id)
+                    pk_payload = None
+                    if pk_session and pk_session.active:
+                        # 關鍵檢查：若倒計時已結束，不再計入分數，並立即結算
+                        if pk_session.ends_at and time.time() >= pk_session.ends_at:
+                            await finalize_pk_session(pk_session, reason="time_up")
+                        else:
+                            add_points = GIFT_SCORE_MAP.get(gift, 10)
+                            if room_id == pk_session.room_a:
+                                target_host = pk_session.host_a
+                            elif room_id == pk_session.room_b:
+                                target_host = pk_session.host_b
+                            else:
+                                target_host = None
+
+                            if target_host:
+                                pk_session.scores[target_host] = pk_session.scores.get(target_host, 0) + add_points
+                                pk_payload = build_cross_pk_payload(pk_session)
+
+                    notice_packet = {
+                        "type": "action_notice",
+                        "sender": sender,
+                        "actionName": gift,
+                        "content": packet["content"],
+                        "pk": pk_payload,  # PK 結束後這裡會是 None，前端就不會再更新 PK 分數
+                    }
+                    # 若 PK 進行中，同步廣播給雙房；若已結束，只廣播給本房一般禮物特效
+                    if pk_payload and pk_session:
+                        await broadcast_to_pk_rooms(pk_session, notice_packet)
+                    else:
+                        await manager.broadcast(room_id, json.dumps(notice_packet), exclude=None)
+                    continue
+                    #new add by youzi end
+
                 if p_type in {"video_start", "video_stop"}:
                     can_stream = bool(room_meta and auth_username and (
                         auth_username == room_meta.host_username or auth_username in room_meta.cohosts
@@ -500,6 +726,14 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                     if is_host:
                         room_meta.host_joined = True
 
+                    #new add by youzi
+                    pk_session = get_pk_session_by_room(room_id)
+                    if pk_session and pk_session.active and pk_session.ends_at and time.time() >= pk_session.ends_at:
+                        await finalize_pk_session(pk_session, reason="time_up")
+                        pk_session = None
+                    active_pk_payload = build_cross_pk_payload(pk_session) if (pk_session and pk_session.active) else None
+                    #new add by youzi end
+
                     await websocket.send_text(json.dumps({
                         "type": "role_assignment",
                         "role": role,
@@ -507,7 +741,10 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                         "authenticated": bool(auth_username),
                         "publishers": room_meta.publishers if room_meta else [],
                         "room_title": room_meta.title if room_meta else f"頻道 {room_id}",
-                        "host_username": room_meta.host_username if room_meta else ""
+                        #new add by youzi
+                        "host_username": room_meta.host_username if room_meta else "",                        
+                        "pk": active_pk_payload
+                        #new add by youzi end
                     }))
                     if room_meta and room_meta.youtube_music:
                         await websocket.send_text(json.dumps(room_meta.youtube_music))
@@ -525,6 +762,9 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                             "type": "stream_ended",
                             "message": "主講人已結束本次實況連線。"
                         }), exclude=websocket)
+                        #new add by youzi
+                        await finish_pk_on_stream_end(room_id, reason="host_disconnected")
+                        #new add by youzi end
                     continue
 
                 if p_type == "cohost_request":
@@ -607,6 +847,163 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                             "action": "stop"
                         }), exclude=None)
                     continue
+
+                #new add by youzi
+                if p_type == "pk_invite":
+                    if not auth_username or not room_meta or room_meta.host_username != auth_username:
+                        await manager.send_personal_message(websocket, {
+                            "type": "error",
+                            "message": "只有主講人可以發起 PK"
+                        }, room_id)
+                        continue
+
+                    if get_pk_session_by_room(room_id):
+                        await manager.send_personal_message(websocket, {
+                            "type": "error",
+                            "message": "目前已經在進行 PK"
+                        }, room_id)
+                        continue
+
+                    target = (packet.get("target") or "").strip()
+                    if not target or target == auth_username:
+                        await manager.send_personal_message(websocket, {
+                            "type": "error",
+                            "message": "請輸入有效的對方主播帳號"
+                        }, room_id)
+                        continue
+
+                    target_room_id = find_host_room(target)
+                    if not target_room_id:
+                        await manager.send_personal_message(websocket, {
+                            "type": "error",
+                            "message": "找不到該主播或對方目前不在直播間中"
+                        }, room_id)
+                        continue
+
+                    if get_pk_session_by_room(target_room_id):
+                        await manager.send_personal_message(websocket, {
+                            "type": "error",
+                            "message": "對方主播目前正在進行其他 PK"
+                        }, room_id)
+                        continue
+
+                    # duration_seconds = max(10, int(packet.get("duration", 180)))
+                    raw_duration = packet.get("duration_sec") or packet.get("duration") or 180
+                    try:
+                        duration_sec = int(raw_duration)
+                    except (TypeError, ValueError):
+                        duration_sec = 180
+                    duration_sec = max(10, min(3600, duration_sec))
+
+                    invite_data = {
+                        "pk_id": str(uuid.uuid4())[:8],
+                        "room_a": room_id,
+                        "host_a": auth_username,
+                        "room_b": target_room_id,
+                        "host_b": target,
+                        "duration": duration_sec,
+                    }
+                    pending_pk_invites[target] = invite_data
+
+                    await manager.send_to_user(target_room_id, target, {
+                        "type": "pk_invite",
+                        "pk_id": invite_data["pk_id"],
+                        "sender": auth_username,
+                        "room_a": room_id,
+                        "target": target,
+                        "room_b": target_room_id,
+                        "duration": duration_sec,
+                    })
+                    
+                    continue
+
+                if p_type == "pk_respond":
+                    accepted = bool(packet.get("accepted"))
+                    invite = pending_pk_invites.get(auth_username or "")
+                    if not invite or invite.get("room_b") != room_id:
+                        continue
+
+                    pending_pk_invites.pop(auth_username, None)
+                    challenger = invite["host_a"]
+                    room_a = invite["room_a"]
+                    opponent = invite["host_b"]
+                    room_b = invite["room_b"]
+
+                    if not accepted:
+                        await manager.send_to_user(room_a, challenger, {
+                            "type": "pk_declined",
+                            "sender": opponent,
+                            "room_b": room_b,
+                            "target": challenger,
+                        })
+                        continue
+
+                    # duration_seconds = max(10, int(packet.get("duration", invite.get("duration", 180))))
+                    duration_sec = int((invite or {}).get("duration_sec") or packet.get("duration_sec") or invite.get("duration") or 180)
+                    duration_sec = max(10, min(3600, duration_sec))
+                    session = CrossRoomPKSession(
+                        pk_id=invite["pk_id"],
+                        room_a=room_a,
+                        host_a=challenger,
+                        room_b=room_b,
+                        host_b=opponent,
+                        scores={challenger: 0, opponent: 0},
+                        ends_at=time.time() + duration_sec,
+                        active=True,
+                    )
+                    active_pk_sessions[session.pk_id] = session
+                    room_to_pk[room_a] = session.pk_id
+                    room_to_pk[room_b] = session.pk_id
+
+                    await broadcast_to_pk_rooms(session, {
+                        "type": "pk_start",
+                        "pk": build_cross_pk_payload(session),
+                    })
+
+                    # duration = int(invite.get("duration", 180))
+                    asyncio.create_task(auto_finish_pk_after_delay(session.pk_id, duration_sec))
+                    
+                    continue
+
+                if p_type == "pk_end":
+                    session = get_pk_session_by_room(room_id)
+                    if not session:
+                        continue
+                    if not auth_username or auth_username not in {session.host_a, session.host_b}:
+                        await manager.send_personal_message(websocket, {
+                            "type": "error",
+                            "message": "只有參與 PK 的主講人可以結束 PK"
+                        }, room_id)
+                        continue
+
+                    scores = dict(session.scores)
+                    s1 = scores.get(session.host_a, 0)
+                    s2 = scores.get(session.host_b, 0)
+                    if s1 > s2:
+                        winner = session.host_a
+                    elif s2 > s1:
+                        winner = session.host_b
+                    else:
+                        winner = "draw"
+
+                    session.active = False
+                    session.ends_at = None
+                    room_to_pk.pop(session.room_a, None)
+                    room_to_pk.pop(session.room_b, None)
+
+                    await broadcast_to_pk_rooms(session, {
+                        "type": "pk_result",
+                        "pk_id": session.pk_id,
+                        "room_a": session.room_a,
+                        "host_a": session.host_a,
+                        "room_b": session.room_b,
+                        "host_b": session.host_b,
+                        "scores": scores,
+                        "winner": winner,
+                        "pk": build_cross_pk_payload(session),
+                    })
+                    continue
+                #new add by youzi end
 
             except Exception:
                 continue

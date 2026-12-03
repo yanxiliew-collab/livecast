@@ -10,20 +10,20 @@
 | 1 | `static/interactive-effects.js` | 新增（新檔案） | 全檔 | AR 互動特效引擎（主播端合成 + 觀眾端 Pointer Events） |
 | 2 | `static/interactive-effects.css` | 新增（新檔案） | 全檔 | 選單區塊、預覽動畫、工具列、擷取層、按住回饋 |
 | 3 | `static/independent-media-v43.js` | 新增 | 34–35 | 關閉攝影機時清除互動特效狀態 |
-| 4 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 48–64 | `drawCameraFrame`：Face Mesh 依特效需求啟動、特效合成進 `localOutputCanvas` |
-| 5 | `static/independent-media-v43.js` | 新增 | 91–92 | 包裝 `stopStreamLocally`，停止串流時清除特效 |
+| 4 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 50–75 | `drawCameraFrame`：Face Mesh 依特效需求啟動、特效合成進 `localOutputCanvas` |
+| 5 | `static/independent-media-v43.js` | 新增 | 111–112 | 包裝 `stopStreamLocally`，停止串流時清除特效 |
 | 6 | `index.html` | **修改**（原碼保留為註解） | 6–8 | `i18n.js` 快取版本號 |
 | 7 | `index.html` | 新增 | 854–855 | 載入 `interactive-effects.css` |
 | 8 | `index.html` | 新增 | 922–930 | 「互動特效」選單內新增 AR 互動特效區塊（4 個按鈕） |
 | 9 | `index.html` | 新增 | 995–998 | 載入 `interactive-effects.js` |
-| 10 | `index.html` | 新增 | 1416–1417 | 登入失效時結束互動工具 |
-| 11 | `index.html` | 新增 | 1472–1473 | WebSocket 斷線時終止觀眾端互動 |
-| 12 | `index.html` | **修改**（原碼保留為註解） | 1512–1517 | `auth_required` 加入 `interactive` scope |
-| 13 | `index.html` | 新增 | 1564–1565 | 角色確定後通知引擎 |
-| 14 | `index.html` | 新增 | 1677–1678 | 主播 `video_stop` 時結束觀眾端工具 |
-| 15 | `index.html` | 新增 | 1698–1718 | 處理 `interactive_effect`／`interactive_notice`／`interactive_status` |
-| 16 | `index.html` | 新增 | 3500–3522 | `LiveCastInteractive.init(...)` 依賴注入初始化 |
-| 17 | `index.html` | **修改**（原碼保留為註解） | 3525–3527 | `independent-media-v43.js` 快取版本號 |
+| 10 | `index.html` | 新增 | 1420–1421 | 登入失效時結束互動工具 |
+| 11 | `index.html` | 新增 | 1476–1477 | WebSocket 斷線時終止觀眾端互動 |
+| 12 | `index.html` | **修改**（原碼保留為註解） | 1516–1521 | `auth_required` 加入 `interactive` scope |
+| 13 | `index.html` | 新增 | 1568–1569 | 角色確定後通知引擎 |
+| 14 | `index.html` | 新增 | 1681–1682 | 主播 `video_stop` 時結束觀眾端工具 |
+| 15 | `index.html` | 新增 | 1702–1722 | 處理 `interactive_effect`／`interactive_notice`／`interactive_status` |
+| 16 | `index.html` | 新增 | 3533–3555 | `LiveCastInteractive.init(...)` 依賴注入初始化 |
+| 17 | `index.html` | **修改**（原碼保留為註解） | 3558–3560 | `independent-media-v43.js` 快取版本號 |
 | 18 | `main.py` | 新增 | 19–20 | `import re` |
 | 19 | `main.py` | 新增 | 347–517 | 互動特效白名單、`TokenBucket`、連線狀態、封包驗證、逾時代送 end |
 | 20 | `main.py` | 新增 | 535–536 | 每條連線建立 `InteractiveConnectionState` |
@@ -34,7 +34,7 @@
 | 25 | `main.py` | 新增 | 893–897 | 連線結束（含網路中斷）時代送 end 給主播 |
 | 26 | `static/i18n.js` | 新增 | 804–860 | 新介面文字：英文／德文／馬來文 |
 | 27 | `static/i18n.js` | 新增 | 894–895 | 聊天室提示模板「使用互動 [特效名稱]」 |
-| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、70–83、102–104、108–127 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
+| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、71–88、116–118、122–141 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
 | 29 | `YANXI_EDIT_LOG.md` | 新增（新檔案） | 全檔 | 本修改紀錄 |
 
 **停用的既有功能：無。** 本次沒有停用或移除任何既有函式、事件監聽器、UI、CSS 或功能邏輯；被修改的 6 行既有內容（#4、#6、#12、#17、#22 的程式碼，以及 #28 的 README 表格列）原文皆以註解保留在修改處附近。
@@ -531,32 +531,32 @@ if p_type not in {
 | 33 | `main.py` | 新增 | 651–652 | 記錄 start 的 `seq` |
 | 34 | `main.py` | 新增 | 657–660 | `seq` 不遞增的 update 丟棄，`end` 不檢查 |
 | 35 | `main.py` | 新增 | 670–677 | `serverReceivedAt`；start／end／clear 回覆 `interactive_ack` |
-| 36 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 248–274 | `faceAnchor` 可用歷史影格 landmarks |
-| 37 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 394–406 | Pose 建立時隔離舊版 Face Mesh 全域 `Module` |
-| 38 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1032–1058 | 塗鴉點以觀眾看到的影格錨定（含暫存重播） |
-| 39 | `static/interactive-effects.js` | 新增 | 1117–1120 | 主播端驗證後保留 `seq`、`serverReceivedAt`、`viewLagMs` |
-| 40 | `static/interactive-effects.js` | 新增＋**修改** | 1153–1211 | 排序／重複／過期／重播保護、影格對齊目標、按住鎖定 |
-| 41 | `static/interactive-effects.js` | 新增 | 1222–1223 | 已結束 session 記錄（防重播） |
-| 42 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1253–1272 | 灌酒目標點與嘴巴／臉／身體分類 |
-| 43 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1367–1372 | 捏捏頭手掌位置 |
-| 44 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1406–1409 | Emoji 落點 |
-| 45 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1511–1514 | Emoji 準心位置 |
-| 46 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1535–1539 | 動畫 dt 上限 0.1 → 0.25 秒 |
-| 47 | `static/interactive-effects.js` | 新增 | 1599–1608 | `isolateLegacyModule`；隔離期間暫停 Face Mesh 推論 |
-| 48 | `static/interactive-effects.js` | 新增 | 1618–1619 | 重設時清除影格歷史 |
-| 49 | `static/interactive-effects.js` | 新增 | 1747–1748、1761–1762 | 觀眾端開始／停止追蹤主播影片影格 |
-| 50 | `static/interactive-effects.js` | 新增 | 1787–1788 | 封包附上 `viewLagMs` |
-| 51 | `static/interactive-effects.js` | **停用**＋修改 | 1818–1820、1835–1838、1885–1887 | 停用本機預覽筆跡與丟出動畫 |
-| 52 | `static/interactive-effects.js` | 新增 | 1917–2179 | 同步模組：影格歷史、時鐘、對齊、`ViewLag`、診斷、面板、影格標記、背景處理、合成包裝 |
-| 53 | `static/interactive-effects.js` | 新增 | 2192–2194 | 啟動診斷面板與主播背景處理 |
-| 54 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2213–2216 | 對外 `composeHostFrame` 指向包裝版本 |
-| 55 | `static/interactive-effects.js` | 新增 | 2238–2243 | `noteRtt`、`onAck`、`syncDiagnostics`、`debug` |
+| 36 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 251–277 | `faceAnchor` 可用歷史影格 landmarks |
+| 37 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 397–409 | Pose 建立時隔離舊版 Face Mesh 全域 `Module` |
+| 38 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1048–1074 | 塗鴉點以觀眾看到的影格錨定（含暫存重播） |
+| 39 | `static/interactive-effects.js` | 新增 | 1133–1136 | 主播端驗證後保留 `seq`、`serverReceivedAt`、`viewLagMs` |
+| 40 | `static/interactive-effects.js` | 新增＋**修改** | 1169–1227 | 排序／重複／過期／重播保護、影格對齊目標、按住鎖定 |
+| 41 | `static/interactive-effects.js` | 新增 | 1238–1239 | 已結束 session 記錄（防重播） |
+| 42 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1269–1288 | 灌酒目標點與嘴巴／臉／身體分類 |
+| 43 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1383–1388 | 捏捏頭手掌位置 |
+| 44 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1422–1425 | Emoji 落點 |
+| 45 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1527–1530 | Emoji 準心位置 |
+| 46 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1551–1555 | 動畫 dt 上限 0.1 → 0.25 秒 |
+| 47 | `static/interactive-effects.js` | 新增 | 1615–1624 | `isolateLegacyModule`；隔離期間暫停 Face Mesh 推論 |
+| 48 | `static/interactive-effects.js` | 新增 | 1634–1635 | 重設時清除影格歷史 |
+| 49 | `static/interactive-effects.js` | 新增 | 1763–1764、1777–1778 | 觀眾端開始／停止追蹤主播影片影格 |
+| 50 | `static/interactive-effects.js` | 新增 | 1803–1804 | 封包附上 `viewLagMs` |
+| 51 | `static/interactive-effects.js` | **停用**＋修改 | 1834–1836、1851–1854、1901–1903 | 停用本機預覽筆跡與丟出動畫 |
+| 52 | `static/interactive-effects.js` | 新增 | 1933–2280 | 同步模組：影格歷史、時鐘、對齊、`ViewLag`、診斷、面板、影格標記、背景處理、合成包裝 |
+| 53 | `static/interactive-effects.js` | 新增 | 2296–2297、2300 | 啟動診斷面板與主播背景處理 |
+| 54 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2319–2322 | 對外 `composeHostFrame` 指向包裝版本 |
+| 55 | `static/interactive-effects.js` | 新增 | 2344–2352 | `noteRtt`、`onAck`、`syncDiagnostics`、`debug` |
 | 56 | `static/interactive-effects.css` | **停用**＋新增 | 90–103 | 停用游標傾斜／丟出動畫；按住時隱藏圖示；診斷面板樣式 |
 | 57 | `index.html` | **修改**（原碼保留為註解） | 855–857、996–998 | 互動特效 CSS／JS 快取版本號 |
-| 58 | `index.html` | 新增 | 1494–1495 | pong 時提供 RTT |
-| 59 | `index.html` | 新增 | 1708–1712 | 處理 `interactive_ack` |
-| 60 | `index.html` | 新增 | 3511–3515 | 依賴注入：WebRTC 連線、目前送出軌道、Face Mesh 是否忙碌 |
-| 61 | `README.md` | 新增 | 85–86 | AR 特效同步架構與開發模式說明 |
+| 58 | `index.html` | 新增 | 1498–1499 | pong 時提供 RTT |
+| 59 | `index.html` | 新增 | 1712–1716 | 處理 `interactive_ack` |
+| 60 | `index.html` | 新增 | 3544–3548 | 依賴注入：WebRTC 連線、目前送出軌道、Face Mesh 是否忙碌 |
+| 61 | `README.md` | 新增 | 90–91 | AR 特效同步架構與開發模式說明 |
 | 62 | `YANXI_EDIT_LOG.md` | 新增 | 全檔 | 本章 |
 
 ## v57.2-2. 各項修改明細
@@ -704,3 +704,241 @@ if p_type not in {
 
 > E1～E7 是在瀏覽器視窗被系統判定為背景（計時器被節流）時執行，結果（是否卡住、是否重播、是否結束）有效，但毫秒數只精確到檢查間隔。C 塗鴉測試在視窗保持前景、使用主播端真實 requestAnimationFrame 迴圈時執行。
 > 尚未完成：Safari、iOS、Android 實機與真實攝影機（含左右轉頭的 3D 轉動）。
+
+---
+
+# v57.3 — 主播／觀眾視窗前後全螢幕重疊時 AR 特效消失修復
+
+> 以下為遮擋修復（以 commit `4f7124c` 為基準）的全部修改。標記一律為 `edit by yanxi - 新增（v57.3 遮擋修復）`，或 `edit by yanxi - 原始程式碼（v57.3 修改前，保留備查）` ＋ `edit by yanxi - 修改後的程式碼（v57.3 遮擋修復）`。沒有刪除任何程式碼，也沒有停用任何既有功能。不支援新機制的瀏覽器完全走原本的程式路徑。
+
+## v57.3-0. 原因（實測，不是推測）
+
+左右並排時，兩個視窗都看得到。前後重疊時，Chrome（Windows）的 **Native Window Occlusion** 會把「被另一個視窗完全蓋住」的視窗當成 hidden。這和切換分頁不同：主播分頁仍是該視窗的前景分頁，只是整個視窗被蓋住。
+
+被蓋住的主播頁面實測（Chrome 158、Windows 11；三個獨立的 Chrome 程序，各自最大化、前後重疊；以 Win32 z-order 計算主播視窗被上層視窗覆蓋 100%）：
+
+| 項目 | 主播視窗被蓋住 | 主播視窗可見 |
+|---|---|---|
+| `document.visibilityState` | `hidden` | `visible` |
+| `requestAnimationFrame` | **0 FPS** | 144 FPS（螢幕更新率） |
+| `requestVideoFrameCallback`（攝影機 `<video>`） | **0 FPS** | 24 FPS |
+| 主執行緒 `setInterval(100)` 實際間隔 | 約 1000 ms | 約 100 ms |
+| Dedicated Worker `setInterval(40)` 實際間隔 | 46 ms（不受節流） | — |
+| `MediaStreamTrackProcessor` 攝影機影格 | **24 FPS** | 24 FPS |
+| 攝影機 `<video>` 目前影格 | 與攝影機最新影格相同（0 格差） | 同左 |
+| 舊版 Face Mesh 推論（由攝影機影格觸發） | 約 24 次／秒 | — |
+| 畫布輸出 `captureStream(24)` | 17.8 FPS | — |
+| 畫布輸出 `captureStream(0)` ＋ 每格 `requestFrame()` | **23.9 FPS** | 24 FPS |
+| `MediaStreamTrackGenerator` 輸出 | 23.9 FPS | — |
+
+因此主播視窗被蓋住時會發生下列連鎖反應（全部是 LiveCast 自己的程式，不是瀏覽器直接把特效拿掉）：
+
+1. `drawCameraFrame`（`independent-media-v43.js`）只靠 `requestAnimationFrame` 驅動，rAF 停止後 `localOutputCanvas` 不再更新（合成 0 FPS）。
+2. `selectedCameraVideoTrack()`（`index.html`）是 `document.hidden ? rawTrack : filteredTrack`：**頁面 hidden 時，App 主動改送原始攝影機**（這就是 raw-camera fallback）。濾鏡與 AR 特效從 WebRTC 畫面消失。
+3. 既有 `visibilitychange` 監聽器取消 rAF；v57.2 的 `onHostVisibility` 結束進行中的互動；人體分割（`Body.tick`）在 hidden 時不推論。
+4. 觀眾端看到的是沒有特效的原始畫面。主播端也沒有臉部 landmarks，觀眾無法瞄準（A/B 實測：關閉本次修復時，觀眾端在主播被蓋住時取得的臉部幾何為空）。
+
+左右並排時，兩個視窗都是 visible，上述 1～4 都不會發生，所以只有前後重疊會失效。
+
+## v57.3-1. 方案評估
+
+| 方案 | 實測／評估 | 結論 |
+|---|---|---|
+| 把 rAF 換成 `setInterval` | 被蓋住時主執行緒計時器約 1 秒一次，只會變成 1 FPS | 不採用 |
+| `requestVideoFrameCallback` | 被蓋住時 0 FPS（與 rAF 相同，依附畫面更新流程） | 不採用 |
+| **A. 影格驅動：`MediaStreamTrackProcessor` 讀攝影機影格，觸發既有 `drawCameraFrame`** | 被蓋住時攝影機影格 24 FPS；`<video>` 影格與攝影機同步，既有合成程式（`drawImage(localVideo)`、Face Mesh、AR 特效）可直接沿用；輸出改 `captureStream(0)` ＋ `requestFrame()` 達 23.9 FPS | **採用** |
+| B. Worker ＋ OffscreenCanvas | Worker 計時器不受節流（46 ms）。但既有 Face Mesh（舊版 solutions）依賴 DOM 與全域 `Module`，AR 特效引擎、濾鏡與合成也全部在主執行緒；搬進 Worker 等於重寫 LiveCast。方案 A 實測已在主執行緒達到 24 FPS，所以不需要 Worker | 不採用（記錄為未來選項） |
+| C. 平台限制與替代方案 | 見 v57.3-4 | 寫入 README |
+
+設計限制（皆遵守）：只有一個輸出來源 `localOutputCanvas` → WebRTC；`MediaStreamTrackProcessor` 讀的是**同一支攝影機軌道的 `clone()`**，只用來取得影格時間，不建立新的 `getUserMedia` 攝影機串流；支援時 rAF 不再驅動合成，所以沒有第二個繪製迴圈；六種禮物與四種 AR 特效的程式都沒有改動。
+
+## v57.3-2. 修改總覽
+
+| # | 修改檔案 | 修改類型 | 位置（目前行號） | 摘要 |
+|---|---|---|---|---|
+| 63 | `static/host-frame-pump.js` | 新增（新檔案） | 全檔 | `LiveCastFramePump`：攝影機影格驅動合成、24 FPS 節流、背壓、`captureStream(0)`＋`requestFrame()`、看門狗、統計 |
+| 64 | `static/independent-media-v43.js` | 新增 | 36–37 | 關閉攝影機時停止影格驅動 |
+| 65 | `static/independent-media-v43.js` | 新增 | 56–57 | 取得 `LiveCastFramePump` |
+| 66 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 58–66 | `drawCameraFrame(now, pumped)`：影格驅動時不排 rAF |
+| 67 | `static/independent-media-v43.js` | 新增 | 76–77 | 合成完成後 `pump.composed(now)`（送出這一格） |
+| 68 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 79–86 | 輸出串流改由 pump 建立；啟動影格驅動；不支援時才排 rAF |
+| 69 | `static/independent-media-v43.js` | 新增 | 113–114 | 包裝 `stopStreamLocally`，停止串流時停止影格驅動 |
+| 70 | `index.html` | **修改**（原碼保留為註解） | 998–1000 | `interactive-effects.js` 快取版本號 |
+| 71 | `index.html` | 新增 | 1001–1002 | 載入 `host-frame-pump.js` |
+| 72 | `index.html` | **修改**（原碼保留為註解） | 3190–3194 | `selectedCameraVideoTrack`：合成運作中一律送合成畫面 |
+| 73 | `index.html` | **修改**（原碼保留為註解） | 3224–3253 | `visibilitychange`：影格驅動時不停止、不重畫畫布 |
+| 74 | `index.html` | 新增 | 3254–3260 | 合成中斷／恢復時重新選擇送出的影像 |
+| 75 | `index.html` | **修改**（原碼保留為註解） | 3560–3562 | `independent-media-v43.js` 快取版本號 |
+| 76 | `static/interactive-effects.js` | 新增 | 82–84 | `backgroundCompositing()` |
+| 77 | `static/interactive-effects.js` | 新增 | 420–421 | `Body.tick` 記錄執行時間 |
+| 78 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 423–426 | `Body.tick`：背景合成中仍推論人體分割 |
+| 79 | `static/interactive-effects.js` | 新增 | 450–457 | `Body.kick(now)`：由合成影格推動人體分割 |
+| 80 | `static/interactive-effects.js` | 新增 | 2176–2177 | 診斷面板加入背景執行資訊 |
+| 81 | `static/interactive-effects.js` | 新增 | 2185–2186 | `onHostVisibility`：背景合成中不結束互動 |
+| 82 | `static/interactive-effects.js` | 新增 | 2191–2199 | `onCompositeStalled()` |
+| 83 | `static/interactive-effects.js` | 新增 | 2201–2268 | `BG` 背景執行與影像輸出診斷、`bgPanelText()` |
+| 84 | `static/interactive-effects.js` | 新增 | 2269–2271 | 包裝 `Body.onResult` 計算人體分割推論次數 |
+| 85 | `static/interactive-effects.js` | 新增 | 2281–2283 | 每次合成呼叫 `Body.kick`、`BG.onCompose` |
+| 86 | `static/interactive-effects.js` | 新增 | 2298–2299 | `BG.start()` |
+| 87 | `static/interactive-effects.js` | 新增 | 2348–2350 | 對外 `backgroundDiagnostics`、`onCompositeStalled` |
+| 88 | `README.md` | 新增＋**修改**（原碼保留為註解） | 22、76、83–85、93–100 | 專案結構、現行檔案對照表（直播間列）、遮擋架構／診斷／平台限制 |
+| 89 | `YANXI_EDIT_LOG.md` | 新增 | v57.3 章 | 本章 |
+
+## v57.3-3. 各項修改明細
+
+### #63 `static/host-frame-pump.js`（新增，新檔案）
+- 新內容：`window.LiveCastFramePump`
+  - `supported()`：需要 `MediaStreamTrackProcessor`、`VideoFrame`、`HTMLCanvasElement.captureStream`、`CanvasCaptureMediaStreamTrack.requestFrame`；網址 `?ixpump=0` 時停用。
+  - `createOutputStream(canvas)`：支援時 `canvas.captureStream(0)`，否則 `captureStream(24)`（與原本相同）。
+  - `start(cameraTrack, onFrame)`：以 `cameraTrack.clone()` 建立 `MediaStreamTrackProcessor({ maxBufferSize: 1 })`。每讀到一格就記錄時間戳記並立即 `close()`，再以相位累加器節流到 24 FPS，然後呼叫 `onFrame`。不支援或建立失敗時回傳 `false`。
+  - `composed(t)`：合成完成時對輸出軌道 `requestFrame()`，合成影格與送出影格一一對應。
+  - 看門狗（500 ms）：合成中斷 ≥ 1.5 秒（啟動後 4 秒內沒有任何合成也算）時發出 `stall`，下一次合成發出 `recover`。看門狗本身若被延後超過 1.6 秒，代表主執行緒剛被長時間佔用（例如第一次載入模型），該輪不判定，避免誤判。
+  - `stats()`：模式、輸出模式、攝影機輸入／合成／輸出 FPS、丟棄與節流略過的影格數、最後影格年齡、中斷次數。
+- 原因：被蓋住時 rAF 0 FPS，而攝影機影格仍有 24 FPS。
+- 影響：只在主播端啟用攝影機時運作。`maxBufferSize: 1` 讓主執行緒忙碌時瀏覽器只保留最新一格，不會累積延遲。
+
+### #64 `stopCamera`（新增）
+- 新內容：`window.LiveCastFramePump?.stop();`（停止讀取器與攝影機軌道複本；原攝影機軌道不受影響）
+
+### #65 `const pump`（新增）
+- 新內容：`const pump=window.LiveCastFramePump||null;`
+
+### #66 `drawCameraFrame`（修改）
+- 原始內容：
+  - `drawCameraFrame=function draw(now){`
+  - `if(!cameraOn())return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24||localVideo.readyState<2)return;last=now;`
+- 新內容：
+  - `drawCameraFrame=function draw(now,pumped){`
+  - `if(!cameraOn())return;if(!pumped){if(pump&&pump.active)return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24)return;}if(localVideo.readyState<2)return;last=now;`
+- 原因：由攝影機影格觸發時（`pumped`）不排 rAF。影格驅動運作中，其他地方排入的 rAF（例如既有 `visibilitychange`）呼叫進來時直接返回，不會形成第二個迴圈。
+- 影響：不支援影格驅動時，邏輯與原本完全相同。函式其餘部分（濾鏡、Face Mesh、AR 特效合成）沒有改動。
+
+### #67 合成完成（新增）
+- 新內容：`if(pump)pump.composed(now);`
+
+### #68 輸出串流與啟動（修改）
+- 原始內容：`…filteredCameraStream=localOutputCanvas.captureStream(24);outboundMediaStream.addTrack(selectedCameraVideoTrack());localCard.style.display='flex';if(!document.hidden)renderFrameId=requestAnimationFrame(drawCameraFrame);`
+- 新內容：
+  - `filteredCameraStream=pump?pump.createOutputStream(localOutputCanvas):localOutputCanvas.captureStream(24);`
+  - `const pumpOn=!!pump&&pump.start(capture.getVideoTracks()[0],t=>{if(drawCameraFrame)drawCameraFrame(t,true);});`
+  - `…if(!pumpOn&&!document.hidden)renderFrameId=requestAnimationFrame(drawCameraFrame);`
+- 原因：輸出仍是同一個 `localOutputCanvas`（主播預覽＝WebRTC 來源）；被蓋住時由攝影機影格持續合成與送出。
+- 影響：支援但啟動失敗時，改由 rAF 驅動，並在每次合成後 `requestFrame()`（輸出仍正常）。
+
+### #69 停止串流（新增）
+- 新內容：`const stopStreamWithoutPump=stopStreamLocally;stopStreamLocally=function(){window.LiveCastFramePump?.stop();stopStreamWithoutPump();};`
+
+### #70、#75 `index.html` 快取版本號（修改）
+- 原始內容：`interactive-effects.js?v=57-8`、`independent-media-v43.js?v=57-1`
+- 新內容：`interactive-effects.js?v=57-9`、`independent-media-v43.js?v=57-2`
+
+### #71 載入 `host-frame-pump.js`（新增）
+- 新內容：`<script src="/static/host-frame-pump.js?v=57-4"></script>`（在 `interactive-effects.js` 之後、`independent-media-v43.js` 之前載入）
+
+### #72 `selectedCameraVideoTrack`（修改）
+- 原始內容：`return document.hidden ? rawTrack : (filteredTrack || rawTrack);`
+- 新內容：先判斷 `if (window.LiveCastFramePump?.isCompositing()) return filteredTrack || rawTrack;`，否則執行原本那一行（原行保留執行，並另以註解保留）。
+- 原因：這就是 App 端的 raw-camera fallback。合成仍在運作時，不再因為 hidden 就改送原始攝影機。
+- 影響：只有在「不支援影格驅動」或「合成實際中斷超過 1.5 秒」時，才沿用原本的原始攝影機備援。
+
+### #73 `visibilitychange`（修改）
+- 原始內容：整段監聽器（取消 rAF、visible 時重新排 rAF 並畫一張原始畫面＋濾鏡、hidden 時顯示「背景直播中，返回頁面後恢復濾鏡。」）已以註解完整保留。
+- 新內容：加入 `const frameDriven = !!window.LiveCastFramePump?.isCompositing();`。影格驅動運作中時，不重新排 rAF、不重畫原始畫面（否則主播預覽會閃一張沒有 AR 特效的畫面），也不顯示背景提示。仍呼叫 `syncPublishedCameraTrack()`。
+- 影響：不支援影格驅動時，行為與原本完全相同。
+
+### #74 合成中斷／恢復（新增）
+- 新內容：`LiveCastFramePump.on("stall", …)` → `LiveCastInteractive.onCompositeStalled()`＋`syncPublishedCameraTrack()`；`on("recover", …)` → `syncPublishedCameraTrack()`
+- 原因：瀏覽器若連攝影機影格都暫停（例如系統暫停整個瀏覽器），合成不可能繼續。此時沿用既有的原始攝影機備援，並結束進行中的互動，避免恢復後出現觀眾沒看過的中途狀態。
+
+### #76 `backgroundCompositing()`（新增）
+- 新內容：`const backgroundCompositing = () => !!(window.LiveCastFramePump && window.LiveCastFramePump.isCompositing());`
+
+### #77、#78 `Body.tick`（新增＋修改）
+- #77 新內容：`this.lastRunAt = now;`
+- #78 原始內容：`if (this.state === 'ready' && video && video.readyState >= 2 && video.videoWidth && !document.hidden) {`
+- #78 新內容：`… && (!document.hidden || backgroundCompositing())) {`
+- 原因：被蓋住時仍在合成與送出，人體分割遮罩（Emoji 命中、灌酒判斷）必須持續更新。
+
+### #79 `Body.kick(now)`（新增）
+- 新內容：只有在已排程（`timer` 存在）、模型 ready、背景合成中，且距上次推論已超過 `interval` 時，才提前執行一次 `tick()`。
+- 原因：hidden 時 `setTimeout` 被降到約 1 秒一次。改由合成影格檢查是否到期，所以不會與 `setTimeout` 重複推論。
+
+### #80 診斷面板（新增）
+- 新內容：`this.el.textContent += '\n' + bgPanelText();`
+
+### #81 `onHostVisibility`（新增）
+- 新內容：`if (backgroundCompositing()) return;`
+- 原因：v57.2 在主播進入背景時結束互動，是因為當時一定改送原始攝影機。現在背景仍送合成畫面，所以不需要結束。
+- 影響：不支援影格驅動時與 v57.2 相同。
+
+### #82 `onCompositeStalled()`（新增）
+- 新內容：主播端結束所有進行中的 session、清除飛行中的 Emoji，並把 `BG.stallEvents` 加一。
+
+### #83 `BG` 診斷（新增）
+- 只看 `document.hidden` 不夠，所以實際量測下列指標：
+  - `requestAnimationFrame` 間隔與 FPS、主執行緒計時器（250 ms）實際間隔；兩者只在開發模式 `?ixdebug=1／2` 啟用，只記錄時間、不繪製。
+  - 攝影機輸入、Face Mesh 結果、人體分割結果、合成、輸出各自的 FPS。
+  - WebRTC 編碼影格數與 FPS；觀眾端以 `getStats` 讀取 `framesDecoded`、`framesDropped`。
+  - 進行中的特效數，以及目前送出的是合成畫布還是原始攝影機。
+- `snapshot()` 欄位：`visibilityState`、`hidden`、`hasFocus`、`rafDelta`、`rafFps`、`rafStalledMs`、`timerDelta`、`throttling`、`cameraInputFPS`、`faceInferenceFPS`、`poseInferenceFPS`、`composeHostFPS`、`outputFrameFPS`、`outboundFramesEncoded`、`outboundEncodedFps`、`inboundFramesDecoded`、`inboundDecodedFps`、`droppedFrames`、`activeEffectSessions`、`effectRenderState`（`idle`／`composited into output`／`stalled`／`NOT visible to viewers (raw camera published)`）、`effectFramesComposed`、`publishedSource`、`compositeStalls`、`framePump`
+- `bgPanelText()`：面板上的 `[background]`、`[host pipeline]`、`[host output]`（觀眾端為 `[viewer video]`）三行。
+
+### #84 `Body.onResult` 包裝（新增）
+- 新內容：`const bodyOnResultOriginal = Body.onResult; Body.onResult = function (...args) { BG.poseTimes.push(nowMs()); …; return bodyOnResultOriginal.apply(this, args); };`（原函式不變）
+
+### #85 `composeHostFrameSynced`（新增）
+- 新內容：`Body.kick(o.now); BG.onCompose(o.now, Host.hasState(o.now));`
+
+### #86 初始化（新增）
+- 新內容：`BG.start();`（非開發模式時直接返回）
+
+### #87 對外介面（新增）
+- 新內容：`backgroundDiagnostics: () => BG.snapshot()`、`onCompositeStalled: () => onCompositeStalled()`
+
+### #88 `README.md`（新增＋修改）
+- 專案結構加入 `host-frame-pump.js`。
+- 現行檔案對照表「直播間」列加入 `static/host-frame-pump.js`；v57.3 修改前的列以 `<!-- -->` 保留。
+- 新增 v57.3 說明：遮擋原因、影格驅動架構、實測數據、開發診斷、平台限制、第一次載入模型的停頓、替代方案。
+
+## v57.3-4. 平台限制與替代方案
+
+| 情況 | 行為 |
+|---|---|
+| Chrome／Edge 桌面版（Windows 實測） | 主播視窗被完全蓋住時仍 24 FPS 合成並送出含 AR 特效的畫面 |
+| Firefox、Safari（一般網頁沒有 `MediaStreamTrackProcessor`） | 維持原本行為：視窗被蓋住或分頁在背景時送原始攝影機（不含特效），並結束互動。診斷面板會顯示 `NOT visible to viewers (raw camera published)` |
+| iOS／Android 瀏覽器 | App 切到背景時，系統會暫停攝影機或整個頁面，網頁無法繼續直播 |
+| Chrome 更嚴格的背景節流，或系統暫停整個瀏覽器 | 若連攝影機影格都停止，看門狗在 1.5 秒後改送原始攝影機並結束互動；恢復後自動切回合成畫面。一般網頁無法保證這種情況下仍有 24 FPS |
+| 第一次載入人體分割模型（GPU） | 主執行緒被佔用約 6.5 秒（可見）／7.5 秒（被蓋住），沒有著色器快取時實測。期間合成暫停，與遮擋無關；之後恢復 24 FPS |
+
+需要「保證」背景直播時的替代方案：
+1. Document Picture-in-Picture：主播把小視窗留在最上層，頁面保持可見。
+2. 桌面應用程式（Electron 等，`backgroundThrottling: false`）。
+3. 專用直播電腦以 `--disable-backgrounding-occluded-windows` 啟動 Chrome。
+4. 伺服器端合成（主播只送原始影像與 landmarks）。這需要重新設計，不在本次範圍。
+
+## v57.3-5. 測試結果（真實前後重疊的全螢幕 Chrome 視窗）
+
+測試方式：
+- 主播、觀眾 A、觀眾 B 是三個獨立的 Chrome 程序（各自的使用者設定檔），都最大化。以 Win32 `SetWindowPos`＋`SetForegroundWindow` 切換前後，每次記錄 z-order、覆蓋率與各頁的 `visibilityState`。
+- 攝影機是假鏡頭：MediaPipe 範例人像左右擺動 ±150 px、傾斜 ±7°，每 4 秒循環。這是 2D 移動，**不是真人左右轉頭**。
+- 觀眾 A 用 CDP 送出真實滑鼠事件；觀眾 B 送出與正式客戶端相同格式的 WebSocket 封包。
+- 比對主播與觀眾 A「同一影格編號」（`?ixdebug=2`）的畫面：
+  - 特效像素：與原始攝影機影格相差 > 50 的像素比例；
+  - 同格差：觀眾畫面與主播同一格的平均像素差，沒有特效時約 6（影片壓縮誤差）。
+- 表中數字為各階段的中位數。
+
+| 測試 | 視窗狀態（實測） | 主播 rAF／主執行緒計時器 | 合成／輸出／編碼 FPS | 臉部／人體分割（次／秒） | 送出來源 | 特效像素：主播 → 觀眾 A | 結果 |
+|---|---|---|---|---|---|---|---|
+| 左右並排（對照組） | 主播、觀眾 A 都 visible，覆蓋率 0 | 124–137 FPS／100 ms | 24／24／24 | 12–15／6–10 | 合成畫布 | 灌酒 2.3%→2.1%、捏捏頭 6.3%→6.1%、Emoji 2.2%→1.8%（晃動 12 px）、塗鴉 0.67%→0.68%；同格差 6.4–7.3 | 通過 |
+| 測試 1：主播在前、觀眾在後；B 灌酒，5 秒後觀眾 A 移到前面 | 主播 visible → hidden（覆蓋 100%）；A hidden → visible | 前段 144／100 ms，後段 0／1000 ms | 24／24／24 | 12／8 | 合成畫布 | 2.4%→2.1%；同格差 7.3 | 通過：A 被蓋住與移到前面兩段都看得到灌酒 |
+| 測試 2：觀眾 A 在前、主播被蓋住；A 灌酒 7 秒 | 主播 hidden（覆蓋 100%） | 0／1000 ms | 24／24／24 | 12／7.7 | 合成畫布 | 2.5%→2.3%；同格差 7.2 | 通過 |
+| 測試 3：B 捏捏頭、Emoji 番茄、雞蛋（A 被蓋住），再捏捏頭（主播被蓋住） | 主播 visible／A hidden；之後主播 hidden | 140／100 ms；之後 0／997 ms | 24／24／24 | 12／8–10 | 合成畫布 | 捏捏頭 5.9%→5.6%、番茄 2.6%→2.5%、雞蛋 2.5%→2.5%、主播被蓋住時捏捏頭 6.3%→6.0%；同格差 6.6–7.1 | 通過 |
+| 測試 4：主播被蓋住 36 秒，A 持續互動（灌酒嘴巴、捏捏頭、番茄／雞蛋／番茄、灌酒身體、塗鴉），主播影像持續擺動與傾斜 | 主播全程 hidden（覆蓋 100%） | 0／1000 ms | 24／24／24 | 12／8 | 合成畫布（全程） | 2.7%→2.5%（Emoji 晃動最大 15.6 px）；同格差 7.0 | 通過：中斷 0 次 |
+| 前後互換：B 灌酒 12 秒期間主播／A 前後互換 5 次 | 主播與 A 交替 visible／hidden | 交替 | 24／24／24 | 12／8.7 | 合成畫布（全程） | 2.5%→2.2%；同格差 7.3 | 通過：主播或觀眾重新顯示時特效持續，每次取樣（0.7 秒一次）送出的都是合成畫布 |
+| 網路中斷：主播被蓋住，A 按住灌酒時停止送出封包 6 秒（WebSocket 未關閉） | 主播 hidden | 0／1000 ms | 24／24／24 | 12／8 | 合成畫布 | — | 主播端以既有 1.5 秒逾時結束 session（下一次取樣、2 秒內已結束），沒有卡住的特效；主播輸出全程 24 FPS |
+| 主播關鏡（被蓋住且 A 按住灌酒時） | 主播 hidden | — | — | — | 無影像軌道 | — | session、Emoji、水漬、塗鴉全部歸零，影格驅動停止；觀眾端主播影像移除（主播仍在直播、只關閉鏡頭，A 的互動工具仍為選取狀態）。重新開鏡後恢復影格驅動、送出合成畫布 |
+| A/B：同一套視窗配置，主播網址加 `?ixpump=0`（舊行為） | 主播 hidden（覆蓋 100%） | 0／993 ms | **合成 0**／—／24 | **0／0** | **原始攝影機** | 0%（觀眾端取不到臉部幾何，無法瞄準） | 重現原問題 |
+| A/B：同一套視窗配置，正常網址（本次修復） | 主播 hidden（覆蓋 100%） | 0／1000 ms | 24／24／24（暖機後） | 12／7.7 | 合成畫布 | 3.2%→3.0%；同格差 7.3 | 通過。新頁面第一次載入臉部與人體分割模型時，主執行緒各停頓約 1～3 秒（期間送出影格減少），看門狗沒有誤判（中斷 0 次）；WebRTC 解析度在新連線的頻寬估計期間由 320×180 升到 960×540 |
+
+> 每項測試中主播端 `stalls` 皆為 0。各測試在不同房間連線下執行，結果檔保存在本機暫存資料夾（未納入版控）。
+> 尚未完成：Safari、Firefox、iOS、Android 實機，以及真實攝影機（含真人 3D 轉頭）。Firefox／Safari 不支援 `MediaStreamTrackProcessor`，依程式邏輯會走原本路徑（未實測）。

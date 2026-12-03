@@ -19,6 +19,7 @@ livecast/
 └── static/                  # 前端靜態資源（JS / CSS / 禮物 WebP 動畫圖檔）
     ├── interactive-effects.js   # AR 互動特效引擎：灌酒／捏捏頭／臉部塗鴉／Emoji 攻擊（edit by yanxi 新增）
     ├── interactive-effects.css  # AR 互動特效選單、工具列與按住回饋樣式（edit by yanxi 新增）
+    ├── host-frame-pump.js   # 主播端影格驅動合成排程：主播視窗被遮住時仍持續合成 AR 特效（edit by yanxi 新增，v57.3）
     ├── art-v30/             # 禮物動畫 WebP 圖檔（v30）
     └── art-v31/             # 禮物動畫 WebP 圖檔（v31）
 ```
@@ -72,11 +73,15 @@ uvicorn main:app --reload --port 8000
 | 頁面 / 用途 | 現行載入檔案（請修改這些） |
 | :--- | :--- |
 | **共用（大廳 + 直播間）** | `static/i18n.js`、`static/themes.js`、`static/themes.css`、`static/ui-refinement-v46.css` |
-| **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/interactive-effects.js`、`static/interactive-effects.css`、`static/art-v30/*`、`static/art-v31/*` <!-- edit by yanxi - 修改：加入 interactive-effects.js／.css --> |
+| **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/interactive-effects.js`、`static/interactive-effects.css`、`static/host-frame-pump.js`、`static/art-v30/*`、`static/art-v31/*` <!-- edit by yanxi - 修改：加入 interactive-effects.js／.css；v57.3 再加入 host-frame-pump.js --> |
 | **直播大廳（`lobby.html`）** | `static/change-password-v38.js`、`static/lobby-settings-v54.js` |
 
 <!-- edit by yanxi - 原始內容（修改前，保留備查）：
 | **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/art-v30/*`、`static/art-v31/*` |
+-->
+
+<!-- edit by yanxi - v57.3 修改前的「直播間」列（保留備查）：
+| **直播間（`index.html`）** | `static/gift-effects-v2.js`、`static/gift-effects-v2.css`、`static/independent-media-v43.js`、`static/interactive-effects.js`、`static/interactive-effects.css`、`static/art-v30/*`、`static/art-v31/*` |
 -->
 
 <!-- edit by yanxi - 新增：AR 互動特效模組說明 -->
@@ -84,6 +89,15 @@ uvicorn main:app --reload --port 8000
 
 <!-- edit by yanxi - 新增（v57.2 同步修復）：AR 特效同步架構與開發模式診斷 -->
 > **AR 特效同步（v57.2）**：正式特效畫面只由主播端合成，主播預覽就是同一個 `localOutputCanvas`，觀眾端不自行繪製任何特效。觀眾送出的座標會附上 `viewLagMs`（自己畫面落後主播輸出的時間），主播端用約 2 秒的臉部 landmarks 歷史，對齊到「觀眾按下時看到的那一格」再判斷嘴巴／臉／身體，結果附著在主播影像上，所有觀眾看到同一個結果。開發時可在直播間網址加上 `&ixdebug=1`（同步診斷面板）或 `&ixdebug=2`（另外在畫面左下角加入影格編號，用來比對各端是否看到同一格）；一般使用不會顯示。
+
+<!-- edit by yanxi - 新增（v57.3 遮擋修復）：主播視窗被遮住時的合成架構、診斷與平台限制 -->
+> **主播視窗被遮住／在背景（v57.3）**：Chrome 在 Windows 上會把「被另一個視窗完全蓋住」的視窗視為 hidden（Native Window Occlusion）：`requestAnimationFrame` 停止、主執行緒計時器降到約 1 秒一次。舊版合成只靠 `requestAnimationFrame`，所以主播視窗一被蓋住就改送原始攝影機，AR 特效消失。現在由 `static/host-frame-pump.js`（`LiveCastFramePump`）用 `MediaStreamTrackProcessor` 讀取**同一支攝影機軌道的複本**，每收到一個攝影機影格就觸發一次既有 `drawCameraFrame`（節流到 24 FPS），輸出仍是同一個 `localOutputCanvas`，改用 `captureStream(0)` 並在每次合成後呼叫 `requestFrame()`。支援時 `requestAnimationFrame` 不再驅動合成，所以沒有第二個繪製迴圈，也沒有第二條攝影機串流。合成中斷超過 1.5 秒時（例如瀏覽器連攝影機影格都暫停），才沿用原本的原始攝影機備援並結束進行中的互動；恢復合成後自動切回合成畫面。
+>
+> - **實測**（Chrome 158，Windows 11，兩個全螢幕 Chrome 視窗前後重疊，主播視窗被完全蓋住、`visibilityState = hidden`、rAF 0 FPS）：攝影機輸入 24、合成 24、輸出 24、WebRTC 編碼 24 FPS（960×540），臉部推論約 12 次／秒、人體分割約 8 次／秒；灌酒、捏捏頭、臉部塗鴉、Emoji 都出現在觀眾畫面；連續被蓋住 36 秒也一樣。
+> - **開發診斷**：網址加 `&ixdebug=1` 後，面板多出 `[background]`／`[host pipeline]`／`[host output]` 三行（rAF、計時器間隔、各階段 FPS、編碼影格數、目前送出合成畫面或原始攝影機）。被遮住時看不到面板，可在主控台執行 `LiveCastInteractive.backgroundDiagnostics()`。網址加 `&ixpump=0` 可停用影格驅動（回到舊行為，A/B 測試用）。
+> - **平台限制**：需要 `MediaStreamTrackProcessor` 與 `CanvasCaptureMediaStreamTrack.requestFrame()`（Chrome／Edge 桌面版）。Firefox、Safari 一般網頁不支援，仍是舊行為（視窗被遮住或分頁在背景時送原始攝影機、不含特效）。iOS／Android 瀏覽器切到背景時會暫停攝影機或整個頁面，網頁無法繼續直播。Chrome 若對分頁做更嚴格的節流（例如長時間背景且沒有媒體活動），或系統把整個瀏覽器暫停，網頁本身無法保證 24 FPS。
+> - **第一次使用特效時的停頓**：第一次載入人體分割模型（GPU）會佔用主執行緒約 6.5～7.5 秒（沒有著色器快取時實測，與視窗是否被遮住無關）。這段期間合成會暫停、送出影格變少；之後恢復正常。
+> - **需要保證背景直播時的替代方案**：主播用 Document Picture-in-Picture 小視窗保持可見；包成 Electron 等桌面應用程式（`backgroundThrottling: false`）；專用直播電腦以 `--disable-backgrounding-occluded-windows` 啟動 Chrome；或改成伺服器端合成。
 
 **以下為舊版保留檔案（未被 `index.html` 或 `lobby.html` 載入，請勿修改）：**
 - `static/gift-effects.js`、`static/gift-effects.css`（已由 `gift-effects-v2.*` 取代）

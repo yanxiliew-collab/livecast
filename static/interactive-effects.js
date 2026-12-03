@@ -79,6 +79,9 @@
     const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
     const rand = (a, b) => a + Math.random() * (b - a);
     const nowMs = () => performance.now();
+    // edit by yanxi - 新增（v57.3 遮擋修復）：主播端是否由攝影機影格驅動合成（static/host-frame-pump.js）。
+    //   為 true 時，即使頁面 hidden（視窗被遮住／在背景）也持續合成並送出合成畫面。
+    const backgroundCompositing = () => !!(window.LiveCastFramePump && window.LiveCastFramePump.isCompositing());
     const isUnit = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
     const round4 = v => Math.round(clamp(v, 0, 1) * 10000) / 10000;
     const easeOut = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
@@ -414,8 +417,13 @@
             this.timer = 0;
             const now = nowMs();
             if (!this.wanted(now) || this.state === 'failed') return; // 不需要特效時，不執行額外模型
+            // edit by yanxi - 新增（v57.3 遮擋修復）：記錄本次執行時間，供合成影格驅動的 kick() 判斷是否該推論
+            this.lastRunAt = now;
             const video = deps.getLocalVideo();
-            if (this.state === 'ready' && video && video.readyState >= 2 && video.videoWidth && !document.hidden) {
+            // edit by yanxi - 原始程式碼（v57.3 修改前，保留備查）：頁面 hidden（含視窗被遮住）就不推論人體分割
+            // if (this.state === 'ready' && video && video.readyState >= 2 && video.videoWidth && !document.hidden) {
+            // edit by yanxi - 修改後的程式碼（v57.3 遮擋修復）：主播影格驅動合成仍在運作時（被遮住／背景），人體分割照常推論
+            if (this.state === 'ready' && video && video.readyState >= 2 && video.videoWidth && (!document.hidden || backgroundCompositing())) {
                 if (!this.infer) {
                     this.infer = makeCanvas(256, 144); this.ictx = this.infer.getContext('2d');
                     this.mask = makeCanvas(256, 144); this.mctx = this.mask.getContext('2d');
@@ -438,6 +446,14 @@
                 this.interval = clamp(this.avgCost * 4, IS_MOBILE ? 140 : 90, 260);
             }
             this.timer = setTimeout(() => this.tick(), this.interval);
+        },
+        // edit by yanxi - 新增（v57.3 遮擋修復）：由主播合成影格推動人體分割推論。
+        //   頁面 hidden 時瀏覽器把 setTimeout 降到約 1 秒一次，人體分割遮罩會過期；合成影格驅動時改由每一格檢查是否到了推論間隔。
+        //   只在已排程（timer 存在）且到期時提前執行，不會與 setTimeout 重複推論。
+        kick(now) {
+            if (!this.timer || this.state !== 'ready' || !backgroundCompositing()) return;
+            if (now - (this.lastRunAt || 0) < this.interval) return;
+            clearTimeout(this.timer); this.tick();
         },
         onResult(result, iw, ih, now, video) {
             const lms = result && result.landmarks && result.landmarks[0];
@@ -2157,6 +2173,8 @@
                     + `video: presented=${s.videoFramesPerSec ?? '-'}fps decoded=${s.decodedFps ?? '-'}fps host frame#=${s.hostFrameNo ?? '-'}\n`
                     + `lag: video=${lag.videoAgeMs ?? '-'}ms (${lag.source || '-'}) + ws=${lag.wsOneWayMs ?? '-'}ms`;
             }
+            // edit by yanxi - 新增（v57.3 遮擋修復）：背景執行與影像輸出診斷（被遮住時此面板看不到，可由 LiveCastInteractive.backgroundDiagnostics() 讀取）
+            this.el.textContent += '\n' + bgPanelText();
         }
     };
 
@@ -2164,10 +2182,93 @@
     // 為了讓所有人看到一致的結果，結束進行中的按住型互動與飛行中的 Emoji，避免回到前景時才出現別人沒看過的中途狀態。
     function onHostVisibility() {
         if (!document.hidden || deps.getRole() !== 'host') return;
+        // edit by yanxi - 新增（v57.3 遮擋修復）：影格驅動合成仍在運作時（視窗被遮住／背景仍 24 FPS 合成並送出合成畫面），不結束互動
+        if (backgroundCompositing()) return;
         const now = nowMs();
         for (const s of Array.from(Host.sessions.values())) if (!s.endedAt) endSession(s, now, true);
         Host.projectiles = [];
     }
+    // edit by yanxi - 新增（v57.3 遮擋修復）：影格驅動合成中斷超過 1.5 秒（既有流程改送原始攝影機）時，結束進行中的互動，
+    //   避免恢復後才出現觀眾沒看過的中途狀態；與「不支援背景合成」時的既有處理相同。
+    function onCompositeStalled() {
+        if (deps.getRole() !== 'host') return;
+        const now = nowMs();
+        for (const s of Array.from(Host.sessions.values())) if (!s.endedAt) endSession(s, now, true);
+        Host.projectiles = [];
+        BG.stallEvents++;
+    }
+
+    // edit by yanxi - 新增（v57.3 遮擋修復）：背景執行與影像輸出診斷。
+    //   只看 document.hidden 不夠（不同平台的視窗遮擋處理不同），所以同時量測 requestAnimationFrame 間隔、主執行緒計時器間隔、
+    //   攝影機輸入／合成／輸出影格頻率與 WebRTC 統計，用實際影格更新頻率判斷是否被節流。
+    //   rAF 與計時器量測只在開發模式（?ixdebug=1／2）啟用；它們只記錄時間，不繪製任何東西。
+    const BG = {
+        started: false, rafLast: 0, rafDelta: null, rafTimes: [], timerLast: 0, timerDelta: null, timerDeltas: [],
+        composeTimes: [], faceTimes: [], poseTimes: [], lastFaceRes: null, effectFrames: 0, stallEvents: 0,
+        inbound: { decoded: null, dropped: null, received: null, decodedFps: null, prevDecoded: null, at: 0 },
+        trim(arr, horizon = 3000) { const t = nowMs() - horizon; while (arr.length && arr[0] < t) arr.shift(); },
+        rate(arr) { this.trim(arr); return +(arr.length / 3).toFixed(1); },
+        start() {
+            if (this.started || !Diag.level) return;
+            this.started = true;
+            const raf = () => { const n = nowMs(); if (this.rafLast) this.rafDelta = Math.round(n - this.rafLast); this.rafLast = n; this.rafTimes.push(n); this.trim(this.rafTimes); requestAnimationFrame(raf); };
+            requestAnimationFrame(raf);
+            this.timerLast = nowMs();
+            setInterval(() => { const n = nowMs(); this.timerDelta = Math.round(n - this.timerLast); this.timerLast = n; this.timerDeltas.push(this.timerDelta); if (this.timerDeltas.length > 8) this.timerDeltas.shift(); }, 250);
+            setInterval(() => this.pollInbound(), 1000);
+        },
+        onCompose(now, hadEffects) {
+            this.composeTimes.push(now); this.trim(this.composeTimes);
+            if (hadEffects) this.effectFrames++;
+            const r = deps.getFaceResults();
+            if (r && r !== this.lastFaceRes) { this.lastFaceRes = r; this.faceTimes.push(now); this.trim(this.faceTimes); }
+        },
+        async pollInbound() { // 觀眾端：解碼／丟失影格
+            if (deps.getRole() === 'host') return;
+            const all = deps.getPeerConnections ? deps.getPeerConnections() : null, host = deps.getHostUsername();
+            const e = all && all.incoming.find(x => x.name === host); if (!e) return;
+            try {
+                const b = this.inbound;
+                (await e.pc.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'video') { b.decoded = r.framesDecoded ?? null; b.dropped = r.framesDropped ?? null; b.received = r.framesReceived ?? null; } });
+                const t = nowMs(); if (b.prevDecoded != null && b.decoded != null && b.at) b.decodedFps = Math.round((b.decoded - b.prevDecoded) / ((t - b.at) / 1000)); b.prevDecoded = b.decoded; b.at = t;
+            } catch (_) {}
+        },
+        snapshot() {
+            const now = nowMs(), pump = window.LiveCastFramePump ? window.LiveCastFramePump.stats() : null, w = Diag.webrtc;
+            const rafStalledMs = this.rafLast ? Math.round(now - this.rafLast) : null;
+            const host = deps.getRole() === 'host', active = Host.count('pour') + Host.count('headpat') + Host.count('doodle') + Host.count('emoji');
+            const ti = deps.getPublishedTrackInfo ? deps.getPublishedTrackInfo() : null;
+            const publishingComposite = !!(ti && ti.published && ti.published === ti.canvas);
+            let throttling = 'none';
+            if (this.started && rafStalledMs != null && rafStalledMs > 1000) throttling = document.hidden ? 'rendering suspended (hidden / occluded window)' : 'rendering suspended while visible (suspected occlusion)';
+            else if (this.started && this.rafTimes.length && this.rate(this.rafTimes) < 10) throttling = 'rendering throttled (< 10 fps)';
+            if (this.timerDelta != null && this.timerDelta > 900) throttling += ' + timers throttled (~1 Hz)';
+            let effectRenderState = 'idle';
+            if (host && Host.hasState(now)) effectRenderState = !publishingComposite ? 'NOT visible to viewers (raw camera published)' : (pump && pump.active && !pump.compositing ? 'stalled' : 'composited into output');
+            return {
+                visibilityState: document.visibilityState, hidden: document.hidden, hasFocus: document.hasFocus(),
+                rafDelta: this.rafDelta, rafFps: this.started ? this.rate(this.rafTimes) : null, rafStalledMs, timerDelta: this.timerDelta, throttling,
+                cameraInputFPS: pump ? pump.cameraInputFPS : null, faceInferenceFPS: this.rate(this.faceTimes), poseInferenceFPS: this.rate(this.poseTimes),
+                composeHostFPS: this.rate(this.composeTimes), outputFrameFPS: pump ? pump.outputFrameFPS : null,
+                outboundFramesEncoded: host ? w.enc : null, outboundEncodedFps: host ? w.encodedFps : null,
+                inboundFramesDecoded: host ? null : this.inbound.decoded, inboundDecodedFps: host ? null : this.inbound.decodedFps,
+                droppedFrames: host ? (pump ? pump.droppedCameraFrames : null) : this.inbound.dropped,
+                activeEffectSessions: active, effectRenderState, effectFramesComposed: this.effectFrames,
+                publishedSource: host ? (publishingComposite ? 'canvas (composited)' : 'raw camera') : null, compositeStalls: this.stallEvents,
+                framePump: pump
+            };
+        }
+    };
+    function bgPanelText() {
+        const b = BG.snapshot(), p = b.framePump;
+        const line1 = `[background] ${b.visibilityState}${b.hasFocus ? ' focus' : ''} raf=${b.rafFps ?? '-'}fps Δ${b.rafDelta ?? '-'}ms timerΔ=${b.timerDelta ?? '-'}ms throttling=${b.throttling}`;
+        if (deps.getRole() !== 'host') return `${line1}\n[viewer video] decoded=${b.inboundFramesDecoded ?? '-'} (${b.inboundDecodedFps ?? '-'}fps) dropped=${b.droppedFrames ?? '-'}`;
+        return `${line1}\n[host pipeline] ${p ? p.mode + ' / ' + p.outputMode : 'requestAnimationFrame'} camera=${b.cameraInputFPS ?? '-'}fps face=${b.faceInferenceFPS}fps pose=${b.poseInferenceFPS}fps compose=${b.composeHostFPS}fps output=${b.outputFrameFPS ?? '-'}fps dropped=${b.droppedFrames ?? '-'}`
+            + `\n[host output] published=${b.publishedSource} encoded=${b.outboundFramesEncoded ?? '-'} (${b.outboundEncodedFps ?? '-'}fps) effects=${b.activeEffectSessions} state=${b.effectRenderState} stalls=${b.compositeStalls}`;
+    }
+    // edit by yanxi - 新增（v57.3 遮擋修復）：人體分割推論次數（包裝既有 onResult，原函式不變）
+    const bodyOnResultOriginal = Body.onResult;
+    Body.onResult = function (...args) { BG.poseTimes.push(nowMs()); BG.trim(BG.poseTimes); return bodyOnResultOriginal.apply(this, args); };
 
     // 包裝既有 composeHostFrame（原函式不變）：影格編號、landmarks 歷史、診斷時間、開發模式影格標記
     function composeHostFrameSynced(o) {
@@ -2177,6 +2278,9 @@
         for (const [key, t] of Host.finished) if (o.now - t > SYNC.finishedTtlMs) Host.finished.delete(key);
         if (Diag.level) { const ts = Date.now(); for (const s of Host.sessions.values()) if (!s.endedAt) { const r = Diag.sessions.get(s.key); if (r) r.outputFrameTime = ts; } }
         if (Diag.level >= 2) drawFrameMarker(o.ctx, o.width, o.height, Diag.frameNo);
+        // edit by yanxi - 新增（v57.3 遮擋修復）：合成影格推動人體分割推論（hidden 時計時器被降頻）；背景診斷計數
+        Body.kick(o.now);
+        BG.onCompose(o.now, Host.hasState(o.now));
     }
 
     // ==================================================================
@@ -2191,6 +2295,8 @@
             Viewer.init();
             // edit by yanxi - 新增（v57.2 同步修復）：開發模式診斷面板；主播分頁進入背景時結束進行中的互動
             Panel.start();
+            // edit by yanxi - 新增（v57.3 遮擋修復）：開發模式背景執行量測（requestAnimationFrame／計時器間隔、觀眾端解碼統計）
+            BG.start();
             document.addEventListener('visibilitychange', onHostVisibility);
             if (deps.actionsBar) { // 主播端：清除畫面互動特效
                 const b = document.createElement('button');
@@ -2239,6 +2345,9 @@
         noteRtt: ms => Net.noteRtt(ms),
         onAck: a => Diag.onAck(a),
         syncDiagnostics: () => Diag.snapshot(),
+        // edit by yanxi - 新增（v57.3 遮擋修復）：背景執行與影像輸出診斷；影格驅動合成中斷時由 index.html 呼叫
+        backgroundDiagnostics: () => BG.snapshot(),
+        onCompositeStalled: () => onCompositeStalled(),
         debug: { get level() { return Diag.level; }, setLagCompensation(v) { lagComp = !!v; }, get frameNo() { return Diag.frameNo; }, decodeFrameMarker },
         _sync: { FaceHist, Diag, ViewLag, Net, Clock, SYNC, makeAim, aimPoint, frameTimeFor },
         _internals: { Face, Body, Host, Doodle, Shake, Squash, Particles, Decals, Viewer, warpPoint, headLocal, faceAnchor, resolveFaceAnchor, validatePacket }

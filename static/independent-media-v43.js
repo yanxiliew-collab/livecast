@@ -33,6 +33,8 @@
   localCard.style.display='none';currentFilter='none';filterSelect.value='none';meshResults=null;isPredicting=false;
   // edit by yanxi - 新增：主播關閉攝影機時，清除所有互動特效、追蹤與人體分割狀態（模型保留以便重新開鏡後再次使用）
   window.LiveCastInteractive?.resetHost();
+  // edit by yanxi - 新增（v57.3 遮擋修復）：關閉攝影機時停止影格驅動排程（攝影機軌道複本一併停止）
+  window.LiveCastFramePump?.stop();
   rebuildScreenPeers();updateBgmControls();updateGridLayout();
  }
  toggleStream=async function(){
@@ -51,8 +53,17 @@
    //   1) Face Mesh 依「濾鏡 或 互動特效需求」啟動（濾鏡為 none 時互動特效仍可追蹤臉部）；推論節流間隔由引擎依實測延遲調整。
    //   2) 互動特效由 LiveCastInteractive.composeHostFrame 合成進 localOutputCanvas（= captureStream(24) 送往 WebRTC 的畫面）。
    //   3) 仍是同一個 requestAnimationFrame 迴圈、同一個 24 FPS 節流；沒有特效時輸出與原本完全相同。
-   drawCameraFrame=function draw(now){
-    if(!cameraOn())return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24||localVideo.readyState<2)return;last=now;
+   // edit by yanxi - 新增（v57.3 遮擋修復）：主播端影格驅動排程（static/host-frame-pump.js）
+   const pump=window.LiveCastFramePump||null;
+   // edit by yanxi - 原始程式碼（v57.3 修改前，保留備查）：
+   // drawCameraFrame=function draw(now){
+   //  if(!cameraOn())return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24||localVideo.readyState<2)return;last=now;
+   // edit by yanxi - 修改後的程式碼（v57.3 遮擋修復）：
+   //   pumped=true 代表由攝影機影格觸發（LiveCastFramePump，已節流到 24 FPS），此時不排 requestAnimationFrame；
+   //   影格驅動運作中，其他地方排入的 requestAnimationFrame（例如既有 visibilitychange）呼叫進來時直接返回，不會形成第二個迴圈。
+   //   不支援影格驅動時，與原本完全相同（requestAnimationFrame + 24 FPS 節流）。
+   drawCameraFrame=function draw(now,pumped){
+    if(!cameraOn())return;if(!pumped){if(pump&&pump.active)return;renderFrameId=requestAnimationFrame(draw);if(now-last<1000/24)return;}if(localVideo.readyState<2)return;last=now;
     const ix=window.LiveCastInteractive,W=localOutputCanvas.width,H=localOutputCanvas.height,filterOn=currentFilter!=='none';
     const wantFace=filterOn||!!(ix&&ix.needsFaceTracking(now));
     if(wantFace&&!faceMesh)initFaceMesh();
@@ -62,8 +73,17 @@
     const drawFilter=()=>{if(filterOn&&meshResults?.multiFaceLandmarks)meshResults.multiFaceLandmarks.forEach(l=>applyCurrentFilter(localCtx,W,H,l));};
     if(ix)ix.composeHostFrame({ctx:localCtx,canvas:localOutputCanvas,video:localVideo,width:W,height:H,now,drawFilter});
     else{localCtx.drawImage(localVideo,0,0,W,H);drawFilter();}
+    // edit by yanxi - 新增（v57.3 遮擋修復）：合成完成，請 captureStream(0) 送出這一格（合成影格與送出影格一一對應）
+    if(pump)pump.composed(now);
    };
-   localCtx.drawImage(localVideo,0,0,localOutputCanvas.width,localOutputCanvas.height);filteredCameraStream=localOutputCanvas.captureStream(24);outboundMediaStream.addTrack(selectedCameraVideoTrack());localCard.style.display='flex';if(!document.hidden)renderFrameId=requestAnimationFrame(drawCameraFrame);
+   // edit by yanxi - 原始程式碼（v57.3 修改前，保留備查）：
+   // localCtx.drawImage(localVideo,0,0,localOutputCanvas.width,localOutputCanvas.height);filteredCameraStream=localOutputCanvas.captureStream(24);outboundMediaStream.addTrack(selectedCameraVideoTrack());localCard.style.display='flex';if(!document.hidden)renderFrameId=requestAnimationFrame(drawCameraFrame);
+   // edit by yanxi - 修改後的程式碼（v57.3 遮擋修復）：仍是同一個 localOutputCanvas（主播預覽＝WebRTC 來源）。
+   //   支援時：captureStream(0)+requestFrame()，並以攝影機影格驅動 drawCameraFrame，主播視窗被遮住／在背景時仍持續合成與送出；
+   //   不支援或啟動失敗時：維持原本 captureStream(24)（或 requestFrame 模式）+ requestAnimationFrame。
+   localCtx.drawImage(localVideo,0,0,localOutputCanvas.width,localOutputCanvas.height);filteredCameraStream=pump?pump.createOutputStream(localOutputCanvas):localOutputCanvas.captureStream(24);
+   const pumpOn=!!pump&&pump.start(capture.getVideoTracks()[0],t=>{if(drawCameraFrame)drawCameraFrame(t,true);});
+   outboundMediaStream.addTrack(selectedCameraVideoTrack());localCard.style.display='flex';if(!pumpOn&&!document.hidden)renderFrameId=requestAnimationFrame(drawCameraFrame);
    capture.getVideoTracks()[0].onended=()=>{if(localVideo.srcObject===capture)stopCamera();};
    rebuildScreenPeers();updateBgmControls();updateGridLayout();
   }catch(e){capture?.getTracks().forEach(t=>t.stop());triggerToast(window.LiveCastI18n?.t('裝置存取失敗: '+e.message)||e.message);}finally{cameraPending=false;}
@@ -90,6 +110,8 @@
  stopStreamLocally=function(){mediaEpoch++;microphone?.getTracks().forEach(t=>{t.onended=null;t.stop();});microphone=null;originalStop();controls();};
  // edit by yanxi - 新增：停止串流／離開房間／斷線時，同步清除互動特效狀態（包裝既有函式，不改動原實作）
  const stopStreamWithoutInteractive=stopStreamLocally;stopStreamLocally=function(){stopStreamWithoutInteractive();window.LiveCastInteractive?.resetHost();};
+ // edit by yanxi - 新增（v57.3 遮擋修復）：停止串流／離開房間／斷線時同步停止影格驅動排程（包裝既有函式，不改動原實作）
+ const stopStreamWithoutPump=stopStreamLocally;stopStreamLocally=function(){window.LiveCastFramePump?.stop();stopStreamWithoutPump();};
  const oldClick=handleStreamButtonClick;
  handleStreamButtonClick=function(){if(allowed()){toggleStream();return;}oldClick();};
  new MutationObserver(controls).observe(document.documentElement,{attributes:true,attributeFilter:['data-room-ready']});

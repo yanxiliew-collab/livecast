@@ -852,7 +852,9 @@
     </style>
     <link rel="stylesheet" href="/static/gift-effects-v2.css?v=20261116-v32">
     <!-- edit by yanxi - 新增：AR 互動特效樣式（選單、工具列、按住回饋） -->
-    <link rel="stylesheet" href="/static/interactive-effects.css?v=57-4">
+    <!-- edit by yanxi - 原始程式碼（修改前，保留備查）：<link rel="stylesheet" href="/static/interactive-effects.css?v=57-4"> -->
+    <!-- edit by yanxi - 修改後的程式碼（v57.2 同步修復）：更新快取版本號 -->
+    <link rel="stylesheet" href="/static/interactive-effects.css?v=57-5">
     <link rel="stylesheet" href="/static/themes.css?v=20261116-v32">
 <style>.remote-audio-unlock[hidden]{display:none!important}</style>
 <style>#roomSubtitleOverlay{z-index:30;bottom:20px}</style>
@@ -991,7 +993,9 @@
 
     <script src="/static/gift-effects-v2.js?v=20261116-v32"></script>
     <!-- edit by yanxi - 新增：AR 互動特效引擎（主播端合成 + 觀眾端 Pointer Events） -->
-    <script src="/static/interactive-effects.js?v=57-4"></script>
+    <!-- edit by yanxi - 原始程式碼（修改前，保留備查）：<script src="/static/interactive-effects.js?v=57-4"></script> -->
+    <!-- edit by yanxi - 修改後的程式碼（v57.2 同步修復）：更新快取版本號 -->
+    <script src="/static/interactive-effects.js?v=57-8"></script>
     <dialog id="leaveConfirmDialog" class="leave-confirm" aria-labelledby="leaveConfirmTitle" aria-describedby="leaveConfirmDescription">
         <div class="live-mark">LIVECAST · 直播控制</div>
         <h2 id="leaveConfirmTitle">要結束這場直播嗎？</h2>
@@ -1487,6 +1491,8 @@
                         const rtt = Math.max(0, Date.now() - Number(packet.sent_at));
                         latencyText.innerText = `連線 RTT ${rtt} ms`;
                         latencyText.style.color = rtt < 120 ? "#7ee2c4" : rtt < 280 ? "#f2cf88" : "#ff9cab";
+                        // edit by yanxi - 新增（v57.2 同步修復）：提供 WebSocket 往返時間給互動特效引擎，用於影格對齊
+                        window.LiveCastInteractive?.noteRtt(rtt);
                         return;
                     }
 
@@ -1697,6 +1703,11 @@
                     // edit by yanxi - 新增：伺服器產生的互動提示（聊天室）與互動狀態（提示訊息）
                     if (packet.type === "interactive_notice") {
                         if (typeof packet.content === "string") appendChat(packet.sender, packet.content, true);
+                        return;
+                    }
+                    // edit by yanxi - 新增（v57.2 同步修復）：伺服器已轉送 start／end 的回覆（同步診斷用）
+                    if (packet.type === "interactive_ack") {
+                        window.LiveCastInteractive?.onAck(packet);
                         return;
                     }
                     if (packet.type === "interactive_status") {
@@ -3497,6 +3508,11 @@
             getHostMedia: () => (hostUsername && remoteStreams[hostUsername]) || null,
             getLocalVideo: () => localVideo,
             getFaceResults: () => meshResults,
+            // edit by yanxi - 新增（v57.2 同步修復）：同步診斷用（WebRTC 輸出／接收統計、目前送出的影像是否為合成畫面）
+            getPeerConnections: () => ({ outgoing: [...outgoingPeers.values()].map(state => state.pc), incoming: [...incomingPeers.entries()].map(([name, state]) => ({ name, pc: state.pc })) }),
+            getPublishedTrackInfo: () => ({ published: outboundMediaStream?.getVideoTracks()[0]?.id || "", canvas: filteredCameraStream?.getVideoTracks()[0]?.id || "" }),
+            // edit by yanxi - 新增（v57.2 同步修復）：建立 Pose 模型前確認 Face Mesh 沒有進行中的推論
+            isFaceMeshBusy: () => isPredicting,
             ensureFaceMesh: () => initFaceMesh(),
             isHostStreaming: () => userRole === "host" && !!localVideo.srcObject?.getVideoTracks().some(track => track.readyState === "live"),
             toast: text => triggerToast(text),

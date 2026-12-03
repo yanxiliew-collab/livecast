@@ -10,31 +10,31 @@
 | 1 | `static/interactive-effects.js` | 新增（新檔案） | 全檔 | AR 互動特效引擎（主播端合成 + 觀眾端 Pointer Events） |
 | 2 | `static/interactive-effects.css` | 新增（新檔案） | 全檔 | 選單區塊、預覽動畫、工具列、擷取層、按住回饋 |
 | 3 | `static/independent-media-v43.js` | 新增 | 34–35 | 關閉攝影機時清除互動特效狀態 |
-| 4 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 48–65 | `drawCameraFrame`：Face Mesh 依特效需求啟動、特效合成進 `localOutputCanvas` |
+| 4 | `static/independent-media-v43.js` | **修改**（原碼保留為註解） | 48–64 | `drawCameraFrame`：Face Mesh 依特效需求啟動、特效合成進 `localOutputCanvas` |
 | 5 | `static/independent-media-v43.js` | 新增 | 91–92 | 包裝 `stopStreamLocally`，停止串流時清除特效 |
 | 6 | `index.html` | **修改**（原碼保留為註解） | 6–8 | `i18n.js` 快取版本號 |
 | 7 | `index.html` | 新增 | 854–855 | 載入 `interactive-effects.css` |
-| 8 | `index.html` | 新增 | 920–928 | 「互動特效」選單內新增 AR 互動特效區塊（4 個按鈕） |
-| 9 | `index.html` | 新增 | 993–994 | 載入 `interactive-effects.js` |
-| 10 | `index.html` | 新增 | 1412–1413 | 登入失效時結束互動工具 |
-| 11 | `index.html` | 新增 | 1468–1469 | WebSocket 斷線時終止觀眾端互動 |
-| 12 | `index.html` | **修改**（原碼保留為註解） | 1506–1516 | `auth_required` 加入 `interactive` scope |
-| 13 | `index.html` | 新增 | 1558–1559 | 角色確定後通知引擎 |
-| 14 | `index.html` | 新增 | 1671–1672 | 主播 `video_stop` 時結束觀眾端工具 |
-| 15 | `index.html` | 新增 | 1692–1706 | 處理 `interactive_effect`／`interactive_notice`／`interactive_status` |
-| 16 | `index.html` | 新增 | 3489–3507 | `LiveCastInteractive.init(...)` 依賴注入初始化 |
-| 17 | `index.html` | **修改**（原碼保留為註解） | 3509–3511 | `independent-media-v43.js` 快取版本號 |
+| 8 | `index.html` | 新增 | 922–930 | 「互動特效」選單內新增 AR 互動特效區塊（4 個按鈕） |
+| 9 | `index.html` | 新增 | 995–998 | 載入 `interactive-effects.js` |
+| 10 | `index.html` | 新增 | 1416–1417 | 登入失效時結束互動工具 |
+| 11 | `index.html` | 新增 | 1472–1473 | WebSocket 斷線時終止觀眾端互動 |
+| 12 | `index.html` | **修改**（原碼保留為註解） | 1512–1517 | `auth_required` 加入 `interactive` scope |
+| 13 | `index.html` | 新增 | 1564–1565 | 角色確定後通知引擎 |
+| 14 | `index.html` | 新增 | 1677–1678 | 主播 `video_stop` 時結束觀眾端工具 |
+| 15 | `index.html` | 新增 | 1698–1718 | 處理 `interactive_effect`／`interactive_notice`／`interactive_status` |
+| 16 | `index.html` | 新增 | 3500–3522 | `LiveCastInteractive.init(...)` 依賴注入初始化 |
+| 17 | `index.html` | **修改**（原碼保留為註解） | 3525–3527 | `independent-media-v43.js` 快取版本號 |
 | 18 | `main.py` | 新增 | 19–20 | `import re` |
-| 19 | `main.py` | 新增 | 347–500 | 互動特效白名單、`TokenBucket`、連線狀態、封包驗證、逾時代送 end |
-| 20 | `main.py` | 新增 | 517–518 | 每條連線建立 `InteractiveConnectionState` |
-| 21 | `main.py` | 新增 | 522–523 | 保留原始封包長度 `raw_length` |
-| 22 | `main.py` | **修改**（原碼保留為註解） | 529–543 | 封包類型白名單加入 `interactive_effect` |
-| 23 | `main.py` | 新增 | 545–547 | 每個封包檢查逾時的互動 session |
-| 24 | `main.py` | 新增 | 589–655 | `interactive_effect` 處理：登入、大小、座標、頻率、session、只轉送主播、聊天室提示 |
-| 25 | `main.py` | 新增 | 861–865 | 連線結束（含網路中斷）時代送 end 給主播 |
+| 19 | `main.py` | 新增 | 347–517 | 互動特效白名單、`TokenBucket`、連線狀態、封包驗證、逾時代送 end |
+| 20 | `main.py` | 新增 | 535–536 | 每條連線建立 `InteractiveConnectionState` |
+| 21 | `main.py` | 新增 | 540–541 | 保留原始封包長度 `raw_length` |
+| 22 | `main.py` | **修改**（原碼保留為註解） | 547–553 | 封包類型白名單加入 `interactive_effect` |
+| 23 | `main.py` | 新增 | 563–565 | 每個封包檢查逾時的互動 session |
+| 24 | `main.py` | 新增 | 607–688 | `interactive_effect` 處理：登入、大小、座標、頻率、session、只轉送主播、聊天室提示 |
+| 25 | `main.py` | 新增 | 893–897 | 連線結束（含網路中斷）時代送 end 給主播 |
 | 26 | `static/i18n.js` | 新增 | 804–860 | 新介面文字：英文／德文／馬來文 |
 | 27 | `static/i18n.js` | 新增 | 894–895 | 聊天室提示模板「使用互動 [特效名稱]」 |
-| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、70–83、99–101、103–126 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
+| 28 | `README.md` | 新增＋**修改**（原碼保留為註解） | 18–21、70–83、102–104、108–127 | 專案結構、現行檔案對照表（直播間列）、Git Branch 規範、程式碼修改紀錄規範 |
 | 29 | `YANXI_EDIT_LOG.md` | 新增（新檔案） | 全檔 | 本修改紀錄 |
 
 **停用的既有功能：無。** 本次沒有停用或移除任何既有函式、事件監聽器、UI、CSS 或功能邏輯；被修改的 6 行既有內容（#4、#6、#12、#17、#22 的程式碼，以及 #28 的 README 表格列）原文皆以註解保留在修改處附近。
@@ -502,3 +502,205 @@ if p_type not in {
 ## 附錄 C：未納入版控的本機檔案
 
 - `venv/`、`livecast.db`（測試帳號）：已在 `.gitignore` 中，未提交。
+
+---
+
+# v57.2 — AR 互動特效主播／觀眾畫面同步修復
+
+> 以下為同步修復（以 commit `6168f6e` 為基準）的全部修改。標記一律為 `edit by yanxi - 新增（v57.2 同步修復）`、`edit by yanxi - 原始程式碼（修改前，保留備查）` ＋ `edit by yanxi - 修改後的程式碼（v57.2…）`，或 `edit by yanxi - 原功能停用（v57.2 同步修復）`。沒有刪除任何程式碼。
+
+## v57.2-0. 真正造成不同步的原因
+
+| # | 原因 | 影響 | 修復 |
+|---|---|---|---|
+| A | 觀眾看到的主播畫面比主播端晚「影片延遲＋網路延遲」，但主播端用**目前**的臉判斷觀眾在**舊影格**上點的位置 | 主播一移動，瞄準嘴巴的灌酒會被判成臉／身體／背景，塗鴉與準心也會錯位。實測（主播左右擺動、單程延遲 250 ms）瞄準嘴巴只有 3～4/10 判為嘴巴 | 主播端保留臉部 landmarks 歷史，觀眾封包帶 `viewLagMs`，在「觀眾看到的那一格」判斷後再對應到目前影格；按住不動時鎖定錨點 → 10/10 |
+| B | 觀眾端本機動畫（預覽筆跡、傾斜酒瓶游標、丟出動畫） | 只有操作者看得到、不跟臉移動、早於直播畫面，主播與各觀眾看到不同結果 | 停用（註解保留），只留中性的按住提示圈 |
+| C | 主播端完全沒有使用 `seq`，也沒有過期與重播保護 | 延遲、重複、順序顛倒或重送的封包可能覆蓋較新狀態或重新執行 | 依 `seq` 丟棄舊／重複 update、伺服器時鐘基準判斷過期、已結束 session 不再執行；`end` 永遠優先 |
+| D | 舊版 Face Mesh 的全域 Emscripten `Module` 會讓之後才載入的 Pose Landmarker 中止 | 主播先開濾鏡或觀眾先用塗鴉時，人體分割失效，退回臉部推估 | 預先下載後，建立模型的短暫期間隔離該全域 |
+| E | 動畫 dt 上限 0.1 秒 | 輸出低於 10 FPS 時動畫變慢 | 上限放寬為 0.25 秒（彈簧子步積分） |
+
+**影像來源確認（未修改）**：主播預覽本來就是 `localOutputCanvas` 本身（原始 `localVideo` 為 `display:none`），WebRTC 送出的是同一個畫布的 `captureStream(24)`；鏡像只在顯示層（CSS），觀眾點擊座標只反轉一次，主播端不再反轉。唯一例外是主播分頁進入背景時，既有設計會改送原始攝影機（不含特效）——本次改為此時結束進行中的互動（#53），並由診斷面板顯示「目前送出的是原始攝影機」。
+
+## v57.2-1. 修改總覽
+
+| # | 修改檔案 | 修改類型 | 位置（目前行號） | 摘要 |
+|---|---|---|---|---|
+| 30 | `main.py` | **修改**（原碼保留為註解） | 356–361 | 白名單加入選填欄位 `viewLagMs` |
+| 31 | `main.py` | 新增 | 372–373 | `INTERACTIVE_MAX_VIEW_LAG_MS = 5000` |
+| 32 | `main.py` | **修改**（原碼保留為註解） | 482–495 | `viewLagMs` 驗證後一併轉送 |
+| 33 | `main.py` | 新增 | 651–652 | 記錄 start 的 `seq` |
+| 34 | `main.py` | 新增 | 657–660 | `seq` 不遞增的 update 丟棄，`end` 不檢查 |
+| 35 | `main.py` | 新增 | 670–677 | `serverReceivedAt`；start／end／clear 回覆 `interactive_ack` |
+| 36 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 248–274 | `faceAnchor` 可用歷史影格 landmarks |
+| 37 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 394–406 | Pose 建立時隔離舊版 Face Mesh 全域 `Module` |
+| 38 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1032–1058 | 塗鴉點以觀眾看到的影格錨定（含暫存重播） |
+| 39 | `static/interactive-effects.js` | 新增 | 1117–1120 | 主播端驗證後保留 `seq`、`serverReceivedAt`、`viewLagMs` |
+| 40 | `static/interactive-effects.js` | 新增＋**修改** | 1153–1211 | 排序／重複／過期／重播保護、影格對齊目標、按住鎖定 |
+| 41 | `static/interactive-effects.js` | 新增 | 1222–1223 | 已結束 session 記錄（防重播） |
+| 42 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1253–1272 | 灌酒目標點與嘴巴／臉／身體分類 |
+| 43 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1367–1372 | 捏捏頭手掌位置 |
+| 44 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1406–1409 | Emoji 落點 |
+| 45 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1511–1514 | Emoji 準心位置 |
+| 46 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 1535–1539 | 動畫 dt 上限 0.1 → 0.25 秒 |
+| 47 | `static/interactive-effects.js` | 新增 | 1599–1608 | `isolateLegacyModule`；隔離期間暫停 Face Mesh 推論 |
+| 48 | `static/interactive-effects.js` | 新增 | 1618–1619 | 重設時清除影格歷史 |
+| 49 | `static/interactive-effects.js` | 新增 | 1747–1748、1761–1762 | 觀眾端開始／停止追蹤主播影片影格 |
+| 50 | `static/interactive-effects.js` | 新增 | 1787–1788 | 封包附上 `viewLagMs` |
+| 51 | `static/interactive-effects.js` | **停用**＋修改 | 1818–1820、1835–1838、1885–1887 | 停用本機預覽筆跡與丟出動畫 |
+| 52 | `static/interactive-effects.js` | 新增 | 1917–2179 | 同步模組：影格歷史、時鐘、對齊、`ViewLag`、診斷、面板、影格標記、背景處理、合成包裝 |
+| 53 | `static/interactive-effects.js` | 新增 | 2192–2194 | 啟動診斷面板與主播背景處理 |
+| 54 | `static/interactive-effects.js` | **修改**（原碼保留為註解） | 2213–2216 | 對外 `composeHostFrame` 指向包裝版本 |
+| 55 | `static/interactive-effects.js` | 新增 | 2238–2243 | `noteRtt`、`onAck`、`syncDiagnostics`、`debug` |
+| 56 | `static/interactive-effects.css` | **停用**＋新增 | 90–103 | 停用游標傾斜／丟出動畫；按住時隱藏圖示；診斷面板樣式 |
+| 57 | `index.html` | **修改**（原碼保留為註解） | 855–857、996–998 | 互動特效 CSS／JS 快取版本號 |
+| 58 | `index.html` | 新增 | 1494–1495 | pong 時提供 RTT |
+| 59 | `index.html` | 新增 | 1708–1712 | 處理 `interactive_ack` |
+| 60 | `index.html` | 新增 | 3511–3515 | 依賴注入：WebRTC 連線、目前送出軌道、Face Mesh 是否忙碌 |
+| 61 | `README.md` | 新增 | 85–86 | AR 特效同步架構與開發模式說明 |
+| 62 | `YANXI_EDIT_LOG.md` | 新增 | 全檔 | 本章 |
+
+## v57.2-2. 各項修改明細
+
+### #30 `main.py` 白名單（修改）
+- 原始內容：`INTERACTIVE_ALLOWED_KEYS = {"type", "effectType", "phase", "sender", "sessionId", "seq", "normalizedX", "normalizedY", "timestamp", "params"}`
+- 新內容：同上並加入 `"viewLagMs"`
+- 原因：觀眾需回報畫面延遲供主播端影格對齊。影響：其他欄位仍一律拒絕。
+
+### #31 `main.py` `INTERACTIVE_MAX_VIEW_LAG_MS`（新增）
+- 新內容：`INTERACTIVE_MAX_VIEW_LAG_MS = 5000`。原因：`viewLagMs` 上限。影響：無。
+
+### #32 `main.py` 封包重建（修改）
+- 原始內容：`return {"type": "interactive_effect", …, "params": clean_params}`
+- 新內容：`viewLagMs` 存在時必須是 0～5000 的有限數字（拒絕 bool／字串／Infinity），重建後以整數加入 `rebuilt["viewLagMs"]`，再 `return rebuilt`
+- 原因／影響：嚴格驗證新欄位；沒有 `viewLagMs` 的舊客戶端行為不變。
+
+### #33～#35 `main.py` 序號與回覆（新增）
+- #33：`ix_state.sessions[session_id]["seq"] = clean["seq"]`
+- #34：`if phase == "update" and clean["seq"] <= session_info.get("seq", -1): continue`，否則更新最大序號；`end` 不檢查序號
+- #35：`clean["serverReceivedAt"] = clean["receivedAt"]`；start／end／clear 轉送後回覆 `{"type": "interactive_ack", "sessionId", "phase", "seq", "effectType", "forwarded": true, "serverReceivedAt"}`
+- 原因：封包排序、診斷「伺服器是否已轉送」。影響：只多一則回覆給送出者。
+
+### #36 `faceAnchor`（修改）
+- 原始內容：`function faceAnchor(x, y, w, h, now) { const g = Face.geom, d = Face.display; …`，mesh 外的大三角形用 `Face.px(…)`
+- 新內容：`function faceAnchor(x, y, w, h, now, D) { const d = D || Face.display, g = D ? faceGeom(D, w, h) : Face.geom; …`，大三角形改用同一組 `d`
+- 原因：可在觀眾看到的歷史影格上計算重心座標。影響：不傳 `D` 時與原本相同。
+
+### #37 `Body.load`（修改）
+- 原始內容：`try { …createFromOptions(fileset, opts('GPU')); } catch { …opts('CPU') }`
+- 新內容：先預先下載 Tasks WASM 與模型，`restore = await isolateLegacyModule()`，在 `try { …GPU／CPU… } finally { restore(); }` 內建立模型
+- 原因：Face Mesh 先啟動時 Pose 會載入失敗（原因 D）。影響：建立模型的短暫期間 Face Mesh 暫停推論（實測約 0.5 秒），之後自動恢復。
+
+### #38 `Doodle.addPoint`／`replay`（修改）
+- 原始內容：`addPoint(stroke, nx, ny, now, w, h)`；暫存 `[nx, ny]`；`faceAnchor(nx * w, ny * h, w, h, now)`；`replay` 呼叫 `addPoint(…, now, w, h)`
+- 新內容：多一個參數 `ft`（觀眾畫這一點時看到的影格時間）；暫存 `[nx, ny, ft]`；`faceAnchor(…, hist ? hist.d : undefined)`；`replay` 帶入 `q[2]`
+- 原因：主播移動時塗鴉仍落在觀眾畫的皮膚位置。影響：沒有歷史時退回目前影格（與原本相同）。
+
+### #39 `validatePacket`（新增）
+- 新內容：`clean.seq`、`clean.serverReceivedAt`、`clean.viewLagMs`（夾在 0～5000）
+
+### #40 `handleRemoteEvent`（新增＋修改）
+- 新增：`Diag.received++`；`ft = frameTimeFor(p, now)`；非 `end` 且過期（伺服器時間超過基準 2.5 秒）丟棄；已結束的 key 收到 `start` 丟棄；`update` 的 `seq` 不大於目前丟棄；重複 `start`、超過同時數量上限計入診斷；建立 session 時記錄 `lastSeq`、`aim = makeAim(…)`、`aimFrom`；之後的封包更新 `lastSeq`，手指移動超過約 1.5% 畫面才重新瞄準，否則保留錨點（按住鎖定）
+- 修改：塗鴉 start／update 的 `Doodle.addPoint(…, now, w, h)` 改為 `Doodle.addPoint(…, now, w, h, ft)`（原呼叫保留為註解）
+- 原因：原因 A、C。影響：`end` 永遠處理，不受序號與過期限制。
+
+### #41 `endSession`（新增）
+- 新內容：`Host.finished.set(s.key, now); Diag.onEnd(…)`。原因：防止重送或重新連線的舊 `start` 再執行（保留 60 秒）。
+
+### #42 `stepPour`（修改）
+- 原始內容：目標 `s.px += (s.x * w - s.px) * k…`；分類用目前 `g.mouth` 距離、`headLocal`、`Body.isPerson`
+- 新內容：目標 `tp = aimPoint(s, w, h)`；分類依 `s.aim.kind`（mouth → 目前嘴巴、face → 臉、head／body → 身體、screen → 目前人物遮罩）
+- 原因：原因 A。影響：所有觀眾看到的仍是這一個主播端判斷結果。
+
+### #43 `stepHeadpat`（修改）
+- 原始內容：`const lp = headLocal(s.x * w, s.y * h, g); s.lx += (clamp(lp.lx, …) - s.lx) * …`
+- 新內容：`lpx = s.aim.headLx`（觀眾看到的影格）否則退回目前影格；`s.lx += (lpx - s.lx) * …`
+
+### #44 `launchProjectile`（修改）
+- 原始內容：`const tx = s.x * w, ty = s.y * h;`
+- 新內容：`const ap = aimPoint(s, w, h), tx = ap.x, ty = ap.y;`（命中仍在撞擊當下由主播端人物遮罩判斷）
+
+### #45 `drawAims`（修改）
+- 原始內容：`const x = s.x * w, y = s.y * h, …`
+- 新內容：`const ap = aimPoint(s, w, h), x = ap.x, y = ap.y, …`
+
+### #46 `composeHostFrame` dt（修改）
+- 原始內容：`const dt = clamp(gap / 1000, 0, 0.1);`
+- 新內容：`const dt = clamp(gap / 1000, 0, 0.25);`
+
+### #47、#48 隔離與重設（新增）
+- `isolateLegacyModule()`：暫停 Face Mesh 送出（`Body.exclusiveUntil`），等待進行中的推論結束，暫時把 `window.Module` 設為 `undefined`，完成後若仍未被重新定義才還原
+- `faceDetectInterval` 開頭：隔離期間回傳極大間隔
+- `resetHost`：`FaceHist.reset(); Diag.sessions.clear();`（已結束 session 紀錄保留，避免主播重開鏡頭後舊事件重播）
+
+### #49、#50 觀眾端畫面延遲（新增）
+- 互動工具附著到主播影片時 `ViewLag.start(video)`，離開時 `ViewLag.stop()`
+- 送出前 `packet.viewLagMs = ViewLag.estimate(); Diag.onSend(packet);`
+- `ViewLag` 以 `requestVideoFrameCallback` 的 `captureTime` 計算「目前顯示的主播影格」距今多久，加上 WebSocket 單程（RTT／2）；不支援時用 `getStats` 的 jitter buffer＋解碼＋網路延遲推估
+
+### #51 觀眾端本機動畫（停用＋修改）
+- 停用：`if (effect === 'doodle') this.ghostBegin(e);`、Emoji 放開時加 `is-thrown` 的那一行（註解保留，說明原因）
+- 修改：`a.pending.push([round4(x), round4(y)]); this.ghostTo(ev);` → `a.pending.push([round4(x), round4(y)]);`
+- 原因：原因 B。影響：觀眾端只剩中性按住提示圈與工具列；特效只看直播影像。`ghostBegin`／`ghostTo` 函式保留未刪。
+
+### #52 同步模組（新增，第 12 節）
+- `Net`（RTT）、`FaceHist`（48 格 landmarks 環狀緩衝）、`Clock`（伺服器時間基準、允許緩慢漂移）、`frameTimeFor`、`makeAim`／`aimPoint`（含追蹤閒置與歷史時間差超過 250 ms 時不使用的保護）、`ViewLag`、`drawFrameMarker`／`decodeFrameMarker`（`?ixdebug=2`：左下角 2 格定位＋10 bit 影格編號）、`Diag`（每個 session 的 `sessionId`、`sender`、`seq`、`effectType`、`phase`、`serverReceivedAt`、`hostReceivedAt`、`effectStartedAt`、`lastUpdateAt`、`effectEndedAt`、`outputFrameTime`、丟棄數、`activeSessions`；WebRTC 編碼／送出 FPS 與目前送出的是否為合成畫布；觀眾端送出數、伺服器回覆、影格 FPS、看到的主播影格編號、延遲組成）、`Panel`（開發模式面板，只在本機 DOM）、`onHostVisibility`（主播進入背景時結束進行中的互動與飛行中的 Emoji）、`composeHostFrameSynced`（包裝原函式：影格編號、landmarks 歷史、診斷、影格標記）
+
+### #53～#55 初始化與對外介面
+- #53：`Panel.start(); document.addEventListener('visibilitychange', onHostVisibility);`
+- #54 原始內容：`composeHostFrame, needsFaceTracking, faceDetectInterval,`；新內容：`composeHostFrame: composeHostFrameSynced, needsFaceTracking, faceDetectInterval,`（原 `composeHostFrame` 函式本身未改動）
+- #55：`noteRtt`、`onAck`、`syncDiagnostics`、`debug`（`level`、`setLagCompensation`、`frameNo`、`decodeFrameMarker`）、`_sync`
+
+### #56 `static/interactive-effects.css`（停用＋新增）
+- 停用（以 `/* … */` 保留）：`.lc-ix-cursor.is-pressing .lc-ix-cursor-icon { transform: scale(1.2) rotate(-12deg); }`、`.lc-ix-capture[data-tool="pour"] … { transform: rotate(-115deg) scale(1.15); }`、`.lc-ix-cursor.is-thrown .lc-ix-cursor-icon { animation: lc-ix-thrown … }`
+- 新增：按住時 `.lc-ix-cursor-icon { opacity: 0; }`；`.lc-ix-debug` 面板樣式
+
+### #57 `index.html` 快取版本號（修改）
+- 原始內容：`interactive-effects.css?v=57-4`、`interactive-effects.js?v=57-4`
+- 新內容：`interactive-effects.css?v=57-5`、`interactive-effects.js?v=57-8`
+
+### #58～#60 `index.html`（新增）
+- #58：`window.LiveCastInteractive?.noteRtt(rtt);`
+- #59：`if (packet.type === "interactive_ack") { window.LiveCastInteractive?.onAck(packet); return; }`
+- #60：`getPeerConnections`、`getPublishedTrackInfo`、`isFaceMeshBusy`
+
+### #61 `README.md`（新增）
+- AR 特效同步架構與 `?ixdebug=1／2` 說明
+
+## v57.2-3. WebSocket 欄位變更
+
+| 方向 | 欄位／事件 | 說明 |
+|---|---|---|
+| 觀眾 → 伺服器 | `viewLagMs`（選填，0～5000 整數毫秒） | 觀眾畫面落後主播輸出的估計；其他欄位不變 |
+| 伺服器 → 主播 | `serverReceivedAt` | 伺服器接收時間（毫秒，伺服器時鐘）；原本的 `receivedAt` 保留 |
+| 伺服器 → 送出者 | `interactive_ack` | start／end／clear 已轉送給主播 |
+| 伺服器 | `seq` 規則 | 同一 session 的 `update` 序號必須遞增，否則丟棄；`end` 不受限制 |
+
+## v57.2-4. 測試結果（主播＋觀眾 A＋觀眾 B，真實 WebSocket 與 WebRTC，攝影機為 MediaPipe 範例人像的假鏡頭，非實機）
+
+比對方式：`?ixdebug=2` 在主播輸出畫面加入影格編號；兩位觀眾從自己收到的 WebRTC 影片解出影格編號，與主播同一格輸出比對像素差（0～255，`effect` 為特效區域內）。無特效時主播↔觀眾約 0.7～0.8、觀眾 A↔B 約 0.4（影片壓縮誤差）。
+
+| 測試 | 結果 |
+|---|---|
+| 影格對齊 | 兩位觀眾解出的影格編號相同，皆比主播晚 1 格（本機）；觀眾畫面與主播第 n 格最接近（3.3～3.6），與 n±1、±2 格差 6.5～9.8 |
+| A 灌酒（嘴巴） | 主播判為 mouth，A↔B 特效區差 ≈1.1；放開後 250 ms 內停止、泡泡約 1.2 秒消失，三端都無殘留 |
+| A 灌酒（身體） | 主播判為 body，有水漬；主播↔A／B 特效區差 3.3～3.5、A↔B 0.8～0.9 |
+| B 捏捏頭 | 主播↔A／B 特效區差 1.8～2.0、A↔B 0.7～0.8；放開後回彈 0.68 → −0.32 → +0.12 → 0，三端都無殘留 |
+| D Emoji（A 番茄＋B 雞蛋同時） | 兩顆同時飛行、都命中、晃動最大 31.6 px 後歸零；晃動中主播↔A／B 2.3～2.4、A↔B 1.2 |
+| 影格對齊前後對照 | 主播左右擺動（±140 px、週期 2 秒）、觀眾 A 單程延遲 250 ms，瞄準觀眾當時看到的嘴巴：**修復後 10/10 判為嘴巴且按住期間持續在嘴巴**；關閉對齊（舊行為）3/10 |
+| 伺服器單元測試 | 46/46 通過（含 `viewLagMs` 9 項） |
+| Pose 載入順序 | Face Mesh 先啟動後再載入 Pose：修復前 `failed`，修復後約 500 ms `ready`、人體分割正常 |
+| E1 延遲＋抖動（150～450 ms，封包順序顛倒） | 灌酒放開後沒有卡住的 session |
+| E2 主播端排序 | 重複 start、舊序號 update、10 秒前的過期封包、已結束 session 的重送 start 各被丟棄 1 次；序號較小的 `end` 仍確實結束；重送沒有重新開始 |
+| E3 網路中斷（按住時關閉觀眾 WebSocket） | 伺服器代送 end，主播端在下一次檢查內結束；觀眾工具已清除 |
+| E4 觀眾關閉頁面（按住捏捏頭時） | 主播端在下一次檢查內結束 |
+| E5 按住時切換視窗 | 主播端在下一次檢查內結束 |
+| E6 主播重開鏡頭（觀眾仍按住） | 關鏡後 session／塗鴉／粒子全部歸零、Pose 迴圈停止；重開後舊 session 沒有復活，新的按壓正常 |
+| E7 WebRTC 斷線重連 | 重新連線成功，期間主播端收到 0 個互動事件（沒有重播舊事件） |
+| 背景分頁偵測 | 測試中瀏覽器視窗進入背景時，診斷面板正確顯示「目前送出 raw camera（未合成）」，主播端結束進行中的互動 |
+
+| C 臉部塗鴉（主播靜止，對照組） | 愛心中心與預期位置相差 2 px（0.02 臉寬），27 點錨定 |
+| C 臉部塗鴉（主播左右擺動＋單程延遲 250 ms） | **影格對齊：1 px（0.01 臉寬），29 點全部錨定**；關閉對齊（舊行為）：13 px，只剩 4 點錨定（其餘落在臉外被捨棄） |
+| C 塗鴉跟隨（移動＋傾斜／靠近鏡頭／遠離鏡頭） | 三種姿勢下愛心誤差都維持 1 px；主播↔A／B 特效區差 2.7～4.5、A↔B 1.0～1.2（三端同一畫面） |
+
+> E1～E7 是在瀏覽器視窗被系統判定為背景（計時器被節流）時執行，結果（是否卡住、是否重播、是否結束）有效，但毫秒數只精確到檢查間隔。C 塗鴉測試在視窗保持前景、使用主播端真實 requestAnimationFrame 迴圈時執行。
+> 尚未完成：Safari、iOS、Android 實機與真實攝影機（含左右轉頭的 3D 轉動）。

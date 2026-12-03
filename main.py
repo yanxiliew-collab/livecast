@@ -353,8 +353,12 @@ INTERACTIVE_PHASES = {"start", "update", "end"}
 INTERACTIVE_DOODLE_COLORS = {"red", "blue", "black", "pink"}
 INTERACTIVE_EMOJIS = {"tomato", "egg", "poop", "clown", "fish", "banana", "ice", "heart"}
 INTERACTIVE_EFFECT_LABELS = {"pour": "灌酒", "headpat": "捏捏頭", "doodle": "臉部塗鴉", "emoji": "Emoji 攻擊"}
+# edit by yanxi - 原始程式碼（修改前，保留備查）
+# INTERACTIVE_ALLOWED_KEYS = {"type", "effectType", "phase", "sender", "sessionId", "seq",
+#                             "normalizedX", "normalizedY", "timestamp", "params"}
+# edit by yanxi - 修改後的程式碼（v57.2 同步修復）：新增選填欄位 viewLagMs（觀眾畫面相對主播輸出影格的延遲估計）
 INTERACTIVE_ALLOWED_KEYS = {"type", "effectType", "phase", "sender", "sessionId", "seq",
-                            "normalizedX", "normalizedY", "timestamp", "params"}
+                            "normalizedX", "normalizedY", "timestamp", "params", "viewLagMs"}  # edit by yanxi - 修改（v57.2）：新增 viewLagMs
 INTERACTIVE_MAX_PACKET_BYTES = 2048          # 封包大小上限（原始文字長度）
 INTERACTIVE_MAX_DOODLE_POINTS = 16           # 每個塗鴉 update 最多點數
 INTERACTIVE_MAX_ACTIVE_SESSIONS = 3          # 每條連線同時進行中的互動上限
@@ -365,6 +369,8 @@ INTERACTIVE_RATE_BURST = 45.0
 INTERACTIVE_START_RATE_PER_SECOND = 3.0      # 每條連線開始新互動的頻率
 INTERACTIVE_START_BURST = 6.0
 INTERACTIVE_NOTICE_INTERVAL_SECONDS = 8.0    # 聊天室互動提示的最短間隔（每人每種特效）
+# edit by yanxi - 新增（v57.2 同步修復）：viewLagMs 上限（毫秒）
+INTERACTIVE_MAX_VIEW_LAG_MS = 5000
 INTERACTIVE_SESSION_ID_RE = re.compile(r"[A-Za-z0-9_-]{6,40}")
 
 
@@ -473,8 +479,20 @@ def sanitize_interactive_packet(packet: dict) -> Optional[dict]:
             clean_params["emoji"] = params["emoji"]
     if set(params.keys()) - allowed_params:
         return None
-    return {"type": "interactive_effect", "effectType": effect, "phase": phase, "sessionId": session_id,
-            "seq": seq, "normalizedX": x, "normalizedY": y, "timestamp": int(timestamp), "params": clean_params}
+    # edit by yanxi - 原始程式碼（修改前，保留備查）
+    # return {"type": "interactive_effect", "effectType": effect, "phase": phase, "sessionId": session_id,
+    #         "seq": seq, "normalizedX": x, "normalizedY": y, "timestamp": int(timestamp), "params": clean_params}
+    # edit by yanxi - 修改後的程式碼（v57.2 同步修復）：選填 viewLagMs 必須是 0～5000 的有限數字，重建後一併轉送
+    view_lag = packet.get("viewLagMs")
+    if view_lag is not None:
+        if (isinstance(view_lag, bool) or not isinstance(view_lag, (int, float)) or not math.isfinite(float(view_lag))
+                or not 0 <= float(view_lag) <= INTERACTIVE_MAX_VIEW_LAG_MS):
+            return None
+    rebuilt = {"type": "interactive_effect", "effectType": effect, "phase": phase, "sessionId": session_id,
+               "seq": seq, "normalizedX": x, "normalizedY": y, "timestamp": int(timestamp), "params": clean_params}
+    if view_lag is not None:
+        rebuilt["viewLagMs"] = int(view_lag)
+    return rebuilt
 
 
 async def expire_interactive_sessions(room_id: str, state: InteractiveConnectionState, sender: str,
@@ -630,10 +648,16 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                             continue
                         ix_state.sessions[session_id] = {"effect": effect, "started": now_mono, "last": now_mono,
                                                          "x": clean["normalizedX"], "y": clean["normalizedY"]}
+                        # edit by yanxi - 新增（v57.2 同步修復）：記錄序號，之後的 update 必須遞增
+                        ix_state.sessions[session_id]["seq"] = clean["seq"]
                     else:
                         session_info = ix_state.sessions.get(session_id)
                         if not session_info or session_info["effect"] != effect:
                             continue  # update／end 必須對應到此連線已開始的同類型 session
+                        # edit by yanxi - 新增（v57.2 同步修復）：序號不遞增的 update（重複或順序顛倒）丟棄；end 永遠優先、不檢查序號
+                        if phase == "update" and clean["seq"] <= session_info.get("seq", -1):
+                            continue
+                        session_info["seq"] = max(session_info.get("seq", -1), clean["seq"])
                         session_info["last"] = now_mono
                         session_info["x"] = clean["normalizedX"]
                         session_info["y"] = clean["normalizedY"]
@@ -643,7 +667,15 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                         continue
                     clean["sender"] = sender
                     clean["receivedAt"] = int(time.time() * 1000)
+                    # edit by yanxi - 新增（v57.2 同步修復）：以診斷欄位名稱提供伺服器接收時間（伺服器時鐘，毫秒）
+                    clean["serverReceivedAt"] = clean["receivedAt"]
                     await manager.send_to_user(room_id, host_name, clean)
+                    # edit by yanxi - 新增（v57.2 同步修復）：start／end／clear 轉送成功後回覆送出者，供同步診斷確認「伺服器已轉送」
+                    if phase in {"start", "end"} or one_shot:
+                        await websocket.send_text(json.dumps({
+                            "type": "interactive_ack", "sessionId": session_id, "phase": phase, "seq": clean["seq"],
+                            "effectType": effect, "forwarded": True, "serverReceivedAt": clean["serverReceivedAt"]
+                        }))
                     if (phase == "start" and not one_shot
                             and now_mono - ix_state.last_notice.get(effect, 0.0) >= INTERACTIVE_NOTICE_INTERVAL_SECONDS):
                         ix_state.last_notice[effect] = now_mono

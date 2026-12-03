@@ -245,8 +245,13 @@
         }
     };
     // edit by yanxi - 新增：把畫面座標轉成「臉部局部座標」（三角形索引 + 重心座標）
-    function faceAnchor(x, y, w, h, now) {
-        const g = Face.geom, d = Face.display;
+    // edit by yanxi - 原始程式碼（修改前，保留備查）
+    // function faceAnchor(x, y, w, h, now) {
+    //     const g = Face.geom, d = Face.display;
+    // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：可傳入歷史影格的 landmarks（D），
+    //   以「觀眾當時看到的那一格」計算重心座標；之後一律用目前 landmarks 還原（resolveFaceAnchor）
+    function faceAnchor(x, y, w, h, now, D) {
+        const d = D || Face.display, g = D ? faceGeom(D, w, h) : Face.geom;
         if (!g || !d || headLocal(x, y, g).rho > 1.12) return null;
         const tri = Tri.get(now, w, h);
         if (tri) {
@@ -257,10 +262,17 @@
             }
         }
         // mesh 外（額頭以上、頭髮、耳側）：用大型穩定三角形外插，避免小三角形外插抖動
-        const l = Face.px(234, w, h), r = Face.px(454, w, h);
+        // edit by yanxi - 原始程式碼（修改前，保留備查）
+        // const l = Face.px(234, w, h), r = Face.px(454, w, h);
+        // edit by yanxi - 修改後的程式碼（v57.2）：改用同一組 landmarks（d），歷史影格時才正確
+        const P = n => ({ x: d[n * 3] * w, y: d[n * 3 + 1] * h });
+        const l = P(234), r = P(454);
         const above = ((r.x - l.x) * (y - l.y) - (r.y - l.y) * (x - l.x)) * ((r.x - l.x) * (g.top.y - l.y) - (r.y - l.y) * (g.top.x - l.x)) > 0;
         const [i, j, k] = above ? [10, 234, 454] : [152, 234, 454];
-        const P = n => Face.px(n, w, h); const A = P(i), B = P(j), C = P(k);
+        // edit by yanxi - 原始程式碼（修改前，保留備查）
+        // const P = n => Face.px(n, w, h); const A = P(i), B = P(j), C = P(k);
+        // edit by yanxi - 修改後的程式碼（v57.2）：P 已在上方以 d 定義
+        const A = P(i), B = P(j), C = P(k);
         const b = baryOf(A.x, A.y, B.x, B.y, C.x, C.y, x, y);
         return b ? { i, j, k, a: b[0], b: b[1], c: b[2], s: 0 } : null;
     }
@@ -379,8 +391,19 @@
                     baseOptions: { modelAssetPath: POSE_MODEL, delegate }, runningMode: 'VIDEO', numPoses: 1,
                     outputSegmentationMasks: true, minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5
                 });
-                try { this.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, opts('GPU')); }
-                catch (gpuError) { console.warn('[LiveCastInteractive] Pose GPU delegate unavailable, using CPU', gpuError); this.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, opts('CPU')); }
+                // edit by yanxi - 原始程式碼（修改前，保留備查）
+                // try { this.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, opts('GPU')); }
+                // catch (gpuError) { console.warn('[LiveCastInteractive] Pose GPU delegate unavailable, using CPU', gpuError); this.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, opts('CPU')); }
+                // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：既有 Face Mesh（舊版 solutions）會定義全域 Emscripten `Module`，
+                //   若 Face Mesh 先啟動（例如主播先開帽子濾鏡、觀眾先用臉部塗鴉），Tasks Vision 的 WASM 載入器會誤用它而中止，
+                //   人體分割就會失效。做法：先正常預先下載 WASM 與模型；實際建立模型的短暫期間暫停 Face Mesh 推論並隱藏該全域，完成後還原。
+                await Promise.all([`${TASKS_BASE}/wasm/vision_wasm_internal.js`, `${TASKS_BASE}/wasm/vision_wasm_internal.wasm`, POSE_MODEL]
+                    .map(url => fetch(url, { cache: 'force-cache', mode: 'cors' }).then(r => r.arrayBuffer()).catch(() => null)));
+                const restore = await isolateLegacyModule();
+                try {
+                    try { this.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, opts('GPU')); }
+                    catch (gpuError) { console.warn('[LiveCastInteractive] Pose GPU delegate unavailable, using CPU', gpuError); this.landmarker = await vision.PoseLandmarker.createFromOptions(fileset, opts('CPU')); }
+                } finally { restore(); }
                 this.state = 'ready';
             } catch (error) {
                 this.state = 'failed'; this.failReason = String(error && error.message || error);
@@ -1006,21 +1029,34 @@
             while (this.strokes.length > CFG.doodleMaxStrokes) this.strokes.shift();
             return stroke;
         },
-        addPoint(stroke, nx, ny, now, w, h) {
+        // edit by yanxi - 原始程式碼（修改前，保留備查）
+        // addPoint(stroke, nx, ny, now, w, h) {
+        // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：ft = 觀眾畫這一點時看到的主播影格時間
+        addPoint(stroke, nx, ny, now, w, h, ft) {
             if (!stroke || stroke.pts.length >= CFG.doodleMaxPoints) return;
             const g = Face.geom;
             if (!(g && Face.conf > 0.5) && now - stroke.born < 3000) { // Face Mesh 首次載入中：先暫存，臉部就緒後再錨定
                 if (!stroke.buffer) stroke.buffer = [];
-                if (stroke.buffer.length < CFG.doodleMaxPoints) stroke.buffer.push([nx, ny]);
+                // edit by yanxi - 原始程式碼（修改前，保留備查）
+                // if (stroke.buffer.length < CFG.doodleMaxPoints) stroke.buffer.push([nx, ny]);
+                // edit by yanxi - 修改後的程式碼（v57.2）：一併保存影格時間
+                if (stroke.buffer.length < CFG.doodleMaxPoints) stroke.buffer.push([nx, ny, ft]);
                 return;
             }
-            const fa = g && Face.conf > 0.5 ? faceAnchor(nx * w, ny * h, w, h, now) : null;
+            // edit by yanxi - 原始程式碼（修改前，保留備查）
+            // const fa = g && Face.conf > 0.5 ? faceAnchor(nx * w, ny * h, w, h, now) : null;
+            // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：用觀眾看到那一格的 landmarks 計算重心座標（沒有歷史時退回目前影格）
+            const hist = lagComp && Number.isFinite(ft) ? FaceHist.at(ft) : null;
+            const fa = g && Face.conf > 0.5 ? faceAnchor(nx * w, ny * h, w, h, now, hist ? hist.d : undefined) : null;
             if (!fa) { if (stroke.pts.length && stroke.pts[stroke.pts.length - 1] !== null) stroke.pts.push(null); return; } // 只能畫在臉上；中斷筆畫
             stroke.pts.push(fa); stroke.lastAt = now;
         },
         replay(now, w, h) {
             if (!Face.geom || Face.conf <= 0.5) return;
-            for (const s of this.strokes) if (s.buffer && s.buffer.length) { const pts = s.buffer; s.buffer = null; pts.forEach(q => this.addPoint(s, q[0], q[1], now, w, h)); }
+            // edit by yanxi - 原始程式碼（修改前，保留備查）
+            // for (const s of this.strokes) if (s.buffer && s.buffer.length) { const pts = s.buffer; s.buffer = null; pts.forEach(q => this.addPoint(s, q[0], q[1], now, w, h)); }
+            // edit by yanxi - 修改後的程式碼（v57.2）：重播暫存點時帶入原本的影格時間
+            for (const s of this.strokes) if (s.buffer && s.buffer.length) { const pts = s.buffer; s.buffer = null; pts.forEach(q => this.addPoint(s, q[0], q[1], now, w, h, q[2])); }
         },
         clearBy(sender) { this.strokes = this.strokes.filter(s => s.sender !== sender); },
         prune(now) { this.strokes = this.strokes.filter(s => now - s.born < CFG.doodleLifetimeMs && (s.active || (s.buffer && s.buffer.length && now - s.born < 3000) || s.pts.some(Boolean))); },
@@ -1078,6 +1114,10 @@
         if (!isUnit(p.normalizedX) || !isUnit(p.normalizedY)) return null;
         const params = p.params && typeof p.params === 'object' ? p.params : {};
         const clean = { effectType: p.effectType, phase: p.phase, sessionId: p.sessionId, sender: p.sender, x: p.normalizedX, y: p.normalizedY, params: {} };
+        // edit by yanxi - 新增（v57.2 同步修復）：保留序號、伺服器接收時間與觀眾畫面延遲（排序／過期判斷／影格對齊用）
+        clean.seq = Number.isInteger(p.seq) && p.seq >= 0 ? p.seq : 0;
+        clean.serverReceivedAt = Number.isFinite(p.serverReceivedAt) ? p.serverReceivedAt : Number.isFinite(p.receivedAt) ? p.receivedAt : NaN;
+        clean.viewLagMs = Number.isFinite(p.viewLagMs) ? clamp(p.viewLagMs, 0, 5000) : 0;
         if (params.cancel === true) clean.params.cancel = true;
         if (p.effectType === 'doodle') {
             if (params.action === 'clear') { clean.params.action = 'clear'; return clean; }
@@ -1110,11 +1150,26 @@
         if (p.effectType === 'doodle' && p.params.action === 'clear') { Doodle.clearBy(p.sender); return; }
         const key = p.sender + '\u0000' + p.sessionId;
         let s = Host.sessions.get(key);
+        // edit by yanxi - 新增（v57.2 同步修復）：封包排序／重複／過期／重播保護（end 永遠優先，不受序號與過期限制）
+        Diag.received++;
+        const ft = frameTimeFor(p, now);
+        Diag.onPacket(key, p, now, ft);
+        if (p.phase !== 'end' && Clock.age(p.serverReceivedAt) > SYNC.staleMs) { Diag.drop('stale', key); return; }
+        if (p.phase === 'start' && Host.finished.has(key)) { Diag.drop('replay', key); return; }
+        if (p.phase === 'update' && s && p.seq <= (s.lastSeq || 0)) { Diag.drop('outOfOrder', key); return; }
         if (p.phase === 'start') {
-            if (s) return;
+            // edit by yanxi - 原始程式碼（修改前，保留備查）
+            // if (s) return;
+            // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：重複的 start 計入同步診斷後丟棄
+            if (s) { Diag.drop('duplicate', key); return; }
             const caps = { pour: CFG.maxPour, headpat: CFG.maxHeadpat, doodle: CFG.maxDoodle, emoji: CFG.maxEmojiAim };
-            if (Host.count(p.effectType) >= caps[p.effectType]) return; // 同時執行數量上限
+            // edit by yanxi - 原始程式碼（修改前，保留備查）
+            // if (Host.count(p.effectType) >= caps[p.effectType]) return; // 同時執行數量上限
+            // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：超過同時數量上限時計入同步診斷
+            if (Host.count(p.effectType) >= caps[p.effectType]) { Diag.drop('capacity', key); return; } // 同時執行數量上限
             s = { key, effect: p.effectType, sender: p.sender, id: p.sessionId, x: p.x, y: p.y, startedAt: now, lastPacket: now, endedAt: 0 };
+            // edit by yanxi - 新增（v57.2 同步修復）：序號與「觀眾看到的影格」對齊後的目標錨點
+            s.lastSeq = p.seq; s.ft = ft; s.aim = makeAim(p.x, p.y, ft, w, h, now); s.aimFrom = { x: p.x, y: p.y }; Diag.executed++;
             if (p.effectType === 'pour') {
                 Body.demand(now, CFG.bodyDemandMs);
                 Object.assign(s, { px: p.x * w, py: p.y * h, side: p.x < 0.5 ? 1 : -1, tilt: 0, grow: 0, detach: 0, mode: 'miss', lx: p.x * w, ly: p.y * h, nx: NaN, ny: NaN, acc: { bubble: 0, drop: 0, drip: 0, crown: 0 }, decal: null, decalAt: 0 });
@@ -1123,7 +1178,10 @@
                 Object.assign(s, { enter: 0, patT: rand(0, 0.2), press: 0, lx: 0, wasDown: false });
             } else if (p.effectType === 'doodle') {
                 s.stroke = Doodle.begin(p.sender, p.params.color, p.params.size, w);
-                Doodle.addPoint(s.stroke, p.x, p.y, now, w, h);
+                // edit by yanxi - 原始程式碼（修改前，保留備查）
+                // Doodle.addPoint(s.stroke, p.x, p.y, now, w, h);
+                // edit by yanxi - 修改後的程式碼（v57.2）：以觀眾看到的影格錨定筆跡
+                Doodle.addPoint(s.stroke, p.x, p.y, now, w, h, ft);
             } else if (p.effectType === 'emoji') {
                 Body.demand(now, CFG.bodyDemandMs);
                 s.emoji = p.params.emoji;
@@ -1142,9 +1200,16 @@
         }
         if (!s || s.effect !== p.effectType || s.endedAt) return;
         s.lastPacket = now; s.x = p.x; s.y = p.y;
+        // edit by yanxi - 新增（v57.2 同步修復）：更新序號與目標錨點（end 的放開位置也以觀眾看到的影格換算）
+        s.lastSeq = Math.max(s.lastSeq || 0, p.seq); s.ft = ft;
+        // 觀眾手指沒移動（只是按住）→ 保留原本錨定在臉／身體上的目標，跟著主播移動；手指拖曳超過約 1.5% 畫面才重新瞄準
+        if (s.effect !== 'doodle' && (!s.aim || !s.aimFrom || Math.hypot(p.x - s.aimFrom.x, p.y - s.aimFrom.y) > 0.015)) { s.aim = makeAim(p.x, p.y, ft, w, h, now); s.aimFrom = { x: p.x, y: p.y }; }
         if (s.effect !== 'doodle') Body.demand(now, CFG.bodyDemandMs);
         if (p.phase === 'update') {
-            if (s.effect === 'doodle' && p.params.points) for (const q of p.params.points) Doodle.addPoint(s.stroke, q[0], q[1], now, w, h);
+            // edit by yanxi - 原始程式碼（修改前，保留備查）
+            // if (s.effect === 'doodle' && p.params.points) for (const q of p.params.points) Doodle.addPoint(s.stroke, q[0], q[1], now, w, h);
+            // edit by yanxi - 修改後的程式碼（v57.2）：以觀眾看到的影格錨定筆跡
+            if (s.effect === 'doodle' && p.params.points) for (const q of p.params.points) Doodle.addPoint(s.stroke, q[0], q[1], now, w, h, ft);
             return;
         }
         endSession(s, now, !!p.params.cancel);
@@ -1154,6 +1219,8 @@
         if (s.endedAt) return;
         s.endedAt = now;
         if (timedOut) Host.timedOut.set(s.key, { s, at: now });
+        // edit by yanxi - 新增（v57.2 同步修復）：記錄已結束的 session，重新連線或重送的舊 start 不會再執行一次
+        Host.finished.set(s.key, now); Diag.onEnd(s.key, now, cancel, timedOut);
         if (s.effect === 'doodle') { if (s.stroke) s.stroke.active = false; Host.sessions.delete(s.key); }
         else if (s.effect === 'emoji') { if (!cancel) launchProjectile(s, now); Host.sessions.delete(s.key); }
         // 灌酒／捏捏頭：保留 session 播放離場動畫，結束後自動移除
@@ -1183,18 +1250,30 @@
     // edit by yanxi - 新增：灌酒落點判斷（嘴巴 landmarks / 臉 / 人物遮罩），不是隨機決定
     function stepPour(s, now, dt, g, w, h) {
         const k = 1 - Math.exp(-dt / 0.07), flowing = !s.endedAt;
-        s.px += (s.x * w - s.px) * k; s.py += (s.y * h - s.py) * k;
+        // edit by yanxi - 原始程式碼（修改前，保留備查）
+        // s.px += (s.x * w - s.px) * k; s.py += (s.y * h - s.py) * k;
+        // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：目標改用「觀眾看到的影格」換算後的錨點，跟著主播目前的臉／身體
+        const tp = aimPoint(s, w, h); s.px += (tp.x - s.px) * k; s.py += (tp.y - s.py) * k;
         // 放開後：酒柱先從瓶口斷開、尾端落下（detach），之後酒瓶才回正離場
         s.tilt = clamp(s.tilt + (flowing ? 4.2 : s.detach < 1 && s.grow > 0 ? 0 : -3.2) * dt, 0, 1);
         if (flowing) s.grow = clamp(s.grow + (s.tilt > 0.82 ? 6 : 0) * dt, 0, 1); else s.detach = clamp(s.detach + 4.5 * dt, 0, 1);
         if (flowing) {
+            // edit by yanxi - 原始程式碼（修改前，保留備查）：用「主播目前的臉」判斷觀眾的點，主播移動時會判錯（例如瞄準嘴巴卻潑到背景）
+            // let mode = 'miss', lx = s.px, ly = s.py;
+            // if (g && Face.conf > 0.35) {
+            //     const md = Math.hypot(s.px - g.mouth.x, s.py - g.mouth.y), R = Math.max(g.mouthW * 0.9, g.faceW * 0.2);
+            //     if (md < (s.mode === 'mouth' ? R * 1.3 : R)) { mode = 'mouth'; lx = g.mouth.x; ly = g.mouth.y; } // 對準嘴巴 → 酒液準確流進嘴巴
+            //     else if (headLocal(s.px, s.py, g).rho < 0.95) mode = 'face';
+            // }
+            // if (mode === 'miss' && Body.isPerson(s.px, s.py, w, h, now, g)) mode = 'body';
+            // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：嘴巴／臉／身體分類由主播端依「觀眾按下時看到的影格」決定（makeAim），
+            //   落點再對應到目前影格；所有觀眾看到的都是這一個主播端結果
             let mode = 'miss', lx = s.px, ly = s.py;
-            if (g && Face.conf > 0.35) {
-                const md = Math.hypot(s.px - g.mouth.x, s.py - g.mouth.y), R = Math.max(g.mouthW * 0.9, g.faceW * 0.2);
-                if (md < (s.mode === 'mouth' ? R * 1.3 : R)) { mode = 'mouth'; lx = g.mouth.x; ly = g.mouth.y; } // 對準嘴巴 → 酒液準確流進嘴巴
-                else if (headLocal(s.px, s.py, g).rho < 0.95) mode = 'face';
-            }
-            if (mode === 'miss' && Body.isPerson(s.px, s.py, w, h, now, g)) mode = 'body';
+            const kind = s.aim ? s.aim.kind : 'screen'; // edit by yanxi（v57.2）：分類來源 = makeAim 的結果
+            if (kind === 'mouth' && g && Face.conf > 0.35) { mode = 'mouth'; lx = g.mouth.x; ly = g.mouth.y; } // 對準嘴巴 → 酒液準確流進嘴巴
+            else if (kind === 'face' || kind === 'mouth') mode = 'face';
+            else if (kind === 'head' || kind === 'body') mode = 'body';
+            else if (Body.isPerson(s.px, s.py, w, h, now, g)) mode = 'body';
             s.mode = mode; s.lx = lx; s.ly = ly;
             if (s.tilt > 0.85 && s.grow > 0.95) pourEffects(s, now, dt, g, w, h);
         }
@@ -1285,8 +1364,12 @@
         if (active) {
             s.patT += dt;
             s.press = 0.5 - 0.5 * Math.cos(TAU * 2.4 * s.patT); // 持續輕拍 ~2.4 Hz
-            const lp = headLocal(s.x * w, s.y * h, g);
-            s.lx += (clamp(lp.lx, -0.38, 0.38) - s.lx) * (1 - Math.exp(-dt / 0.15));
+            // edit by yanxi - 原始程式碼（修改前，保留備查）
+            // const lp = headLocal(s.x * w, s.y * h, g);
+            // s.lx += (clamp(lp.lx, -0.38, 0.38) - s.lx) * (1 - Math.exp(-dt / 0.15));
+            // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：手掌在頭頂的左右位置，以觀眾看到的影格計算
+            const lpx = s.aim && Number.isFinite(s.aim.headLx) ? s.aim.headLx : clamp(headLocal(s.x * w, s.y * h, g).lx, -0.38, 0.38);
+            s.lx += (lpx - s.lx) * (1 - Math.exp(-dt / 0.15));
             const down = s.press > 0.88;
             if (down && !s.wasDown && s.enter > 0.9) {
                 const tp = headPoint(g, s.lx, -1), sc = w / 960;
@@ -1320,7 +1403,10 @@
     function launchProjectile(s, now) {
         const w = Host.w, h = Host.h; if (!w) return;
         if (Host.projectiles.length >= CFG.maxProjectiles) Host.projectiles.shift();
-        const tx = s.x * w, ty = s.y * h;
+        // edit by yanxi - 原始程式碼（修改前，保留備查）
+        // const tx = s.x * w, ty = s.y * h;
+        // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：放開位置以觀眾看到的影格換算到目前影格，命中判斷仍在撞擊當下由主播端決定
+        const ap = aimPoint(s, w, h), tx = ap.x, ty = ap.y;
         const power = 0.45 + 0.55 * clamp((now - s.startedAt) / 900, 0, 1); // 按越久丟越用力
         const fx = clamp(tx + rand(-0.3, 0.3) * w, -0.05 * w, 1.05 * w);
         Host.projectiles.push({ emoji: s.emoji, sender: s.sender, anchor: makeAnchor(tx, ty, now, w, h), fx, fy: h * 1.15, t0: now, dur: lerp(560, 420, power), power, spin: rand(-1, 1) * 7, size: 0.085 * w });
@@ -1422,7 +1508,10 @@
         const sc = w / 960;
         for (const s of Host.sessions.values()) {
             if (s.effect !== 'emoji' || s.endedAt) continue;
-            const x = s.x * w, y = s.y * h, charge = clamp((now - s.startedAt) / 900, 0, 1), r = (20 + 6 * Math.sin(Host.t * 8)) * sc;
+            // edit by yanxi - 原始程式碼（修改前，保留備查）
+            // const x = s.x * w, y = s.y * h, charge = clamp((now - s.startedAt) / 900, 0, 1), r = (20 + 6 * Math.sin(Host.t * 8)) * sc;
+            // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：準心跟著對齊後的目標（主播移動時仍停在觀眾瞄準的身體位置）
+            const ap = aimPoint(s, w, h), x = ap.x, y = ap.y, charge = clamp((now - s.startedAt) / 900, 0, 1), r = (20 + 6 * Math.sin(Host.t * 8)) * sc;
             ctx.save(); ctx.lineWidth = 4 * sc; ctx.strokeStyle = 'rgba(15,23,42,.55)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
             ctx.lineWidth = 2 * sc; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
             for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55); ctx.lineTo(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 1.35); ctx.stroke(); }
@@ -1443,7 +1532,11 @@
         Host.lastComposeAt = now;
         if (Host.w !== w || Host.h !== h) { Host.w = w; Host.h = h; Plate.reset(); Tri.idx = null; }
         const gap = Host.lastFrameAt ? now - Host.lastFrameAt : 0;
-        const dt = clamp(gap / 1000, 0, 0.1);
+        // edit by yanxi - 原始程式碼（修改前，保留備查）
+        // const dt = clamp(gap / 1000, 0, 0.1);
+        // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：動畫依實際經過時間推進；上限放寬到 0.25 秒（彈簧以子步積分），
+        //   輸出低於 10 FPS 時動畫速度不再變慢
+        const dt = clamp(gap / 1000, 0, 0.25);
         Host.lastFrameAt = now; Host.dt = dt;
         // 主執行緒卡住（例如第一次載入模型、分頁切回前景）期間，排隊中的封包還沒被處理；
         // 暫停逾時計時，避免把仍在按住的互動誤判為「已放開」。
@@ -1503,7 +1596,17 @@
         return now < Host.faceDemandUntil || Host.sessions.size > 0 || Doodle.strokes.length > 0 || Host.projectiles.length > 0
             || Decals.hasFace() || Host.drunk > 0.01 || Squash.active;
     }
+    // edit by yanxi - 新增（v57.2 同步修復）：建立 Pose 模型的短暫期間隔離舊版 Face Mesh 的全域 `Module`（原因見 Body.load）
+    async function isolateLegacyModule() {
+        if (typeof window.Module === 'undefined') return () => {};
+        Body.exclusiveUntil = nowMs() + 15000; // 暫停 Face Mesh 送出新的推論
+        for (let i = 0; i < 40 && deps.isFaceMeshBusy && deps.isFaceMeshBusy(); i++) await new Promise(r => setTimeout(r, 25));
+        const saved = window.Module; window.Module = undefined;
+        return () => { if (typeof window.Module === 'undefined') window.Module = saved; Body.exclusiveUntil = 0; };
+    }
     function faceDetectInterval(now, filterOn) {
+        // edit by yanxi - 新增（v57.2 同步修復）：隔離期間不送出 Face Mesh 推論
+        if (now < (Body.exclusiveUntil || 0)) return 1e9;
         if (!needsFaceTracking(now)) return 80; // 原本濾鏡的節流間隔，不改變既有行為
         const base = IS_MOBILE ? 95 : 55;       // 手機降低推論頻率
         return clamp(Math.max(base, Face.latency * 1.25), base, 220);
@@ -1512,6 +1615,8 @@
     function resetHost() {
         Host.sessions.clear(); Host.timedOut.clear(); Host.projectiles = []; Host.drunk = 0; Host.faceDemandUntil = 0; Host.w = 0; Host.h = 0; Host.lastFrameAt = 0;
         Doodle.reset(); Decals.reset(); Particles.reset(); Shake.reset(); Squash.reset(); Face.reset(); Body.reset(); Plate.reset(); Tri.idx = null;
+        // edit by yanxi - 新增（v57.2 同步修復）：清除影格歷史；已結束 session 紀錄保留（60 秒），主播重開鏡頭後重送的舊 start 也不會再執行
+        FaceHist.reset(); Diag.sessions.clear();
         updateClearButton(nowMs(), true);
     }
     function clearAllEffects() {
@@ -1639,6 +1744,8 @@
             this.endActive(reason || 'exit');
             if (!this.tool) return;
             this.tool = null; clearInterval(this.attachTimer); this.attachTimer = 0;
+            // edit by yanxi - 新增（v57.2 同步修復）：停止影格追蹤
+            ViewLag.stop();
             if (this.el.capture) { this.el.capture.remove(); this.el.cursor.classList.remove('is-visible', 'is-pressing'); }
             if (this.el.bar) this.el.bar.hidden = true;
             this.clearGhost();
@@ -1651,6 +1758,8 @@
             const media = deps.getHostMedia(), card = media && media.card;
             if (!card || !card.isConnected || !this.hostVideo()) { this.endActive('no-video'); this.el.capture.remove(); this.setHint('主播尚未開啟鏡頭'); return; }
             if (this.el.capture.parentNode !== card) card.appendChild(this.el.capture);
+            // edit by yanxi - 新增（v57.2 同步修復）：追蹤主播影片實際顯示的影格（captureTime），估計畫面延遲
+            ViewLag.start(this.hostVideo());
             if (!this.active) this.setHint(EFFECT_HINTS[this.tool]);
         },
         // edit by yanxi - 新增：螢幕座標 → 主播畫布正規化座標（處理 object-fit、置中黑邊、水平鏡像）
@@ -1675,6 +1784,8 @@
                 type: 'interactive_effect', effectType: effect, phase, sender: deps.getUserName(), sessionId,
                 seq: ++this.seq, normalizedX: round4(x), normalizedY: round4(y), timestamp: Date.now(), params: params || {}
             };
+            // edit by yanxi - 新增（v57.2 同步修復）：附上「我看到的主播影格距今多久」，主播端據此對齊到同一格
+            packet.viewLagMs = ViewLag.estimate(); Diag.onSend(packet);
             try { sock.send(JSON.stringify(packet)); return true; } catch (_) { return false; }
         },
         startParams(effect) {
@@ -1704,7 +1815,9 @@
             this.moveCursor(e); this.el.cursor.classList.add('is-pressing');
             this.el.capture.classList.add('is-pressing');
             this.setHint(EFFECT_ACTIVE_HINTS[effect]);
-            if (effect === 'doodle') this.ghostBegin(e);
+            // edit by yanxi - 原功能停用（v57.2 同步修復）：本機「預覽筆跡」只畫在操作者自己的螢幕座標上，
+            //   會讓操作者看到一份不跟臉移動、其他觀眾看不到的塗鴉（主播與各觀眾畫面不一致）。正式塗鴉只由主播端合成。
+            // if (effect === 'doodle') this.ghostBegin(e);
         },
         onMove(e) {
             if (!this.tool) return;
@@ -1719,7 +1832,10 @@
                 if (a.effect === 'doodle') {
                     const last = a.pending.length ? a.pending[a.pending.length - 1] : [a.x, a.y];
                     if (Math.hypot(x - last[0], y - last[1]) < 0.0025) continue;
-                    a.pending.push([round4(x), round4(y)]); this.ghostTo(ev);
+                    // edit by yanxi - 原始程式碼（修改前，保留備查）
+                    // a.pending.push([round4(x), round4(y)]); this.ghostTo(ev);
+                    // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：停用本機預覽筆跡（原因見 onDown）
+                    a.pending.push([round4(x), round4(y)]);
                 } else a.dirty = true;
                 a.x = x; a.y = y;
             }
@@ -1766,7 +1882,9 @@
             this.send(a.sid, a.effect, 'end', a.x, a.y, params);
             try { if (this.el.capture.hasPointerCapture && this.el.capture.hasPointerCapture(a.pointerId)) this.el.capture.releasePointerCapture(a.pointerId); } catch (_) {}
             this.el.cursor.classList.remove('is-pressing'); this.el.capture.classList.remove('is-pressing');
-            if (a.effect === 'emoji' && reason === 'up') { this.el.cursor.classList.remove('is-thrown'); void this.el.cursor.offsetWidth; this.el.cursor.classList.add('is-thrown'); }
+            // edit by yanxi - 原功能停用（v57.2 同步修復）：本機「丟出」動畫只有操作者看得到，且早於主播端真正的飛行與命中，
+            //   與直播畫面不一致；Emoji 的飛行、命中、撞擊一律只由主播端合成。
+            // if (a.effect === 'emoji' && reason === 'up') { this.el.cursor.classList.remove('is-thrown'); void this.el.cursor.offsetWidth; this.el.cursor.classList.add('is-thrown'); }
             if (this.tool) this.setHint(EFFECT_HINTS[this.tool]);
             this.ghostFade();
         },
@@ -1797,6 +1915,271 @@
     };
 
     // ==================================================================
+    // 12. edit by yanxi - 新增（v57.2 同步修復）：影格對齊、封包排序與同步診斷
+    //
+    //   正式特效畫面只有一個來源：主播端 composeHostFrame → localOutputCanvas → captureStream(24) → WebRTC。
+    //   觀眾看到的主播畫面比主播端晚「影片延遲 + 網路延遲」；觀眾按下的座標屬於那個較舊的影格。
+    //   主播端保留約 1.5 秒的臉部 landmarks 歷史，把觀眾座標放回「觀眾當時看到的那一格」判斷（嘴巴／臉／身體），
+    //   再用目前的 landmarks 還原位置，所以結果會附著在主播影像上，且所有觀眾看到的是同一個主播端結果。
+    // ==================================================================
+    let lagComp = true;
+    const SYNC = { staleMs: 2500, finishedTtlMs: 60000, maxAlignMs: 1500 };
+    // 開發模式：?ixdebug=1（診斷面板）或 ?ixdebug=2（另外在直播畫面左下角加入影格編號標記）；也可用 localStorage.livecast_ix_debug
+    const DEBUG = (() => { try { const q = new URLSearchParams(location.search).get('ixdebug'); const v = q != null ? q : localStorage.getItem('livecast_ix_debug'); return clamp(Math.round(Number(v) || 0), 0, 2); } catch (_) { return 0; } })();
+    Host.finished = new Map();
+
+    // WebSocket 往返時間（由 index.html 的 pong 處理呼叫 noteRtt）
+    const Net = { rttMs: 0, noteRtt(ms) { if (Number.isFinite(ms) && ms >= 0 && ms < 10000) this.rttMs = this.rttMs ? lerp(this.rttMs, ms, 0.3) : ms; } };
+
+    // 主播輸出影格的臉部 landmarks 歷史（環狀緩衝，約 48 格 ≈ 2 秒）
+    const FaceHist = {
+        size: 48, buf: [], head: 0, count: 0,
+        push(t, display, conf) {
+            if (!display) return;
+            let e = this.buf[this.head];
+            if (!e) e = this.buf[this.head] = { t: 0, conf: 0, d: new Float32Array(N_LM * 3) };
+            e.t = t; e.conf = conf; e.d.set(display);
+            this.head = (this.head + 1) % this.size; this.count = Math.min(this.count + 1, this.size);
+        },
+        at(t) {
+            let best = null;
+            for (let i = 0; i < this.count; i++) {
+                const e = this.buf[(this.head - 1 - i + this.size) % this.size];
+                if (!best || Math.abs(e.t - t) < Math.abs(best.t - t)) best = e;
+                if (e.t <= t) break;
+            }
+            return best;
+        },
+        reset() { this.head = 0; this.count = 0; }
+    };
+
+    // 伺服器時鐘基準：不假設主播與伺服器 Date.now() 相同；以觀察到的最小差值當基準，判斷封包是否過期
+    const Clock = {
+        base: Infinity, at: 0,
+        age(serverAt) {
+            if (!Number.isFinite(serverAt)) return 0;
+            const t = nowMs(), off = Date.now() - serverAt;
+            if (this.at) this.base += (t - this.at) * 0.0005; // 允許時鐘緩慢漂移
+            this.at = t;
+            if (off < this.base) this.base = off;
+            return off - this.base;
+        }
+    };
+
+    // 觀眾操作時看到的主播影格時間 = 主播收到時間 −（觀眾回報的畫面延遲 + 伺服器→主播單程）
+    function frameTimeFor(p, now) {
+        const lag = (Number.isFinite(p.viewLagMs) ? p.viewLagMs : 0) + Net.rttMs / 2;
+        return now - clamp(lag, 0, SYNC.maxAlignMs);
+    }
+
+    // 以「觀眾看到的影格」建立目標錨點：嘴巴／臉（重心座標）／頭髮／身體（下巴座標系）／背景（畫面座標）
+    function makeAim(nx, ny, ft, w, h, now) {
+        const x = nx * w, y = ny * h, faceFresh = now - Face.lastSeen < CFG.faceHoldMs; // 追蹤閒置時 Face.geom 可能是舊的
+        const g = faceFresh ? Face.geom : null;
+        let hist = lagComp && g ? FaceHist.at(ft) : null;
+        if (hist && Math.abs(hist.t - ft) > 250) hist = null; // 沒有那個時間點的歷史 → 用目前影格
+        const D = hist ? hist.d : Face.display, hg = hist ? faceGeom(hist.d, w, h) : g;
+        const aim = { kind: 'screen', sx: x, sy: y, alignedMs: hist ? Math.round(now - hist.t) : 0 };
+        if (!hg || !D || Face.conf <= 0.35) return aim;
+        const lp = headLocal(x, y, hg);
+        aim.headLx = clamp(lp.lx, -0.38, 0.38);
+        if (Math.hypot(x - hg.mouth.x, y - hg.mouth.y) < Math.max(hg.mouthW * 0.9, hg.faceW * 0.2)) aim.kind = 'mouth';
+        if (lp.rho < 1.12) {
+            const fa = faceAnchor(x, y, w, h, now, D);
+            if (fa) { aim.fa = fa; if (aim.kind !== 'mouth') aim.kind = lp.rho < 0.95 ? 'face' : 'head'; }
+        }
+        if (aim.kind === 'screen' && estimatedPersonAt(x, y, hg, h)) {
+            aim.kind = 'body'; aim.chin = { u: (x - hg.chin.x) / hg.faceW, v: (y - hg.chin.y) / hg.faceW };
+        }
+        return aim;
+    }
+    function aimPoint(s, w, h) {
+        const a = s.aim;
+        if (!a) return { x: s.x * w, y: s.y * h };
+        if (a.fa && Face.display && Face.geom) { const r = resolveFaceAnchor(a.fa, w, h); if (r) return r; }
+        if (a.chin && Face.geom) { const g = Face.geom; return { x: g.chin.x + a.chin.u * g.faceW, y: g.chin.y + a.chin.v * g.faceW }; }
+        return { x: a.sx, y: a.sy };
+    }
+
+    // 觀眾端：估計「我現在看到的主播影格」距離主播輸出多久（requestVideoFrameCallback 的 captureTime；不支援時用 getStats 推估）
+    const ViewLag = {
+        video: null, handle: 0, statsTimer: 0, lastCapture: 0, lastPresentedAt: 0, statsMs: 0, frames: 0, decodeAt: 0, last: null,
+        start(video) {
+            if (!video || this.video === video) return;
+            this.stop(); this.video = video;
+            if (video.requestVideoFrameCallback) {
+                const cb = (now, m) => {
+                    if (this.video !== video) return;
+                    this.frames++; Diag.viewer.frames++;
+                    if (m && m.captureTime) { this.lastCapture = m.captureTime; this.lastPresentedAt = now; }
+                    if (Diag.level >= 2 && now - this.decodeAt > 250) { this.decodeAt = now; try { Diag.viewer.hostFrameNo = decodeFrameMarker(video); } catch (_) {} }
+                    this.handle = video.requestVideoFrameCallback(cb);
+                };
+                this.handle = video.requestVideoFrameCallback(cb);
+            }
+            this.poll();
+        },
+        stop() {
+            if (this.video && this.handle && this.video.cancelVideoFrameCallback) this.video.cancelVideoFrameCallback(this.handle);
+            clearTimeout(this.statsTimer); this.video = null; this.handle = 0; this.lastCapture = 0;
+        },
+        async poll() {
+            clearTimeout(this.statsTimer);
+            if (!this.video) return;
+            this.statsTimer = setTimeout(() => this.poll(), 2000);
+            try {
+                const all = deps.getPeerConnections ? deps.getPeerConnections() : null, host = deps.getHostUsername();
+                const e = all && all.incoming.find(x => x.name === host); if (!e) return;
+                let jb = 0, n = 0, dec = 0, decoded = 0, rtt = 0;
+                (await e.pc.getStats()).forEach(r => {
+                    if (r.type === 'inbound-rtp' && r.kind === 'video') { jb = r.jitterBufferDelay || 0; n = r.jitterBufferEmittedCount || 0; dec = r.totalDecodeTime || 0; decoded = r.framesDecoded || 0; }
+                    if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') rtt = r.currentRoundTripTime || 0;
+                });
+                this.statsMs = (n ? jb / n * 1000 : 0) + (decoded ? dec / decoded * 1000 : 0) + rtt * 500 + 40;
+                const v = Diag.viewer; if (v.prevDecoded != null) v.decodedFps = Math.round((decoded - v.prevDecoded) / 2); v.prevDecoded = decoded;
+            } catch (_) {}
+        },
+        estimate() {
+            const now = nowMs();
+            let videoAge;
+            if (this.lastCapture) videoAge = now - this.lastPresentedAt < 150 ? now - this.lastCapture : (this.lastPresentedAt - this.lastCapture) + 20;
+            else videoAge = this.statsMs || 120;
+            videoAge = clamp(videoAge, 0, 3000);
+            this.last = { videoAgeMs: Math.round(videoAge), wsOneWayMs: Math.round(Net.rttMs / 2), source: this.lastCapture ? 'captureTime' : this.statsMs ? 'getStats' : 'default' };
+            return Math.round(clamp(videoAge + Net.rttMs / 2, 0, 5000));
+        }
+    };
+
+    // 開發模式影格標記：左下角 12 格（2 格定位 + 10 bit 影格編號），用來確認各端看到的是主播的第幾格輸出
+    const MARKER = { block: 14 / 960, margin: 8 / 960, bits: 10 };
+    function drawFrameMarker(ctx, w, h, n) {
+        const b = w * MARKER.block, m = w * MARKER.margin, x0 = m, y0 = h - b - m;
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = '#000'; ctx.fillRect(x0 - b * 0.3, y0 - b * 0.3, b * 12.6, b * 1.6);
+        const bits = [1, 0]; for (let i = MARKER.bits - 1; i >= 0; i--) bits.push((n >> i) & 1);
+        bits.forEach((v, i) => { ctx.fillStyle = v ? '#fff' : '#000'; ctx.fillRect(x0 + i * b, y0, b, b); });
+        ctx.restore();
+    }
+    const markerScratch = { c: null, x: null };
+    function decodeFrameMarker(src) {
+        const vw = src.videoWidth || src.width, vh = src.videoHeight || src.height; if (!vw || !vh) return null;
+        const b = vw * MARKER.block, m = vw * MARKER.margin, x0 = m, y0 = vh - b - m;
+        const cw = Math.ceil(x0 + b * 12 + 2), sy = Math.max(0, Math.floor(y0 - 2)), ch = Math.min(vh - sy, Math.ceil(b + 4));
+        if (!markerScratch.c) { markerScratch.c = makeCanvas(cw, ch); markerScratch.x = markerScratch.c.getContext('2d', { willReadFrequently: true }); }
+        ensureSize(markerScratch.c, cw, ch);
+        markerScratch.x.drawImage(src, 0, sy, cw, ch, 0, 0, cw, ch);
+        const data = markerScratch.x.getImageData(0, 0, cw, ch).data;
+        const lum = i => { const px = Math.min(cw - 1, Math.round(x0 + (i + 0.5) * b)), py = Math.min(ch - 1, Math.round(y0 - sy + b / 2)), k = (py * cw + px) * 4; return 0.299 * data[k] + 0.587 * data[k + 1] + 0.114 * data[k + 2]; };
+        if (lum(0) < 140 || lum(1) > 110) return null;
+        let n = 0; for (let i = 0; i < MARKER.bits; i++) n = (n << 1) | (lum(2 + i) > 128 ? 1 : 0);
+        return n;
+    }
+
+    // 同步診斷：主播端每個 session 的時間軸、丟棄封包、輸出影格；觀眾端送出／伺服器回覆／實際收到的影格
+    const Diag = {
+        level: DEBUG, frameNo: 0, framesComposed: 0, lastFrameAt: 0, received: 0, executed: 0,
+        dropped: { stale: 0, outOfOrder: 0, duplicate: 0, replay: 0, capacity: 0 },
+        sessions: new Map(),
+        webrtc: { enc: 0, sent: 0, at: 0, encodedFps: null, sentFps: null, peers: 0, publishedSource: 'unknown' },
+        viewer: { sent: { start: 0, update: 0, end: 0 }, acks: 0, lastAckMs: null, lastAck: null, pending: new Map(), frames: 0, framesPerSec: null, prevFrames: 0, decodedFps: null, prevDecoded: null, hostFrameNo: null, lastLag: null },
+        onPacket(key, p, now, ft) {
+            let r = this.sessions.get(key);
+            if (!r) {
+                if (this.sessions.size >= 60) this.sessions.delete(this.sessions.keys().next().value);
+                r = { sessionId: p.sessionId, sender: p.sender, effectType: p.effectType, effectStartedAt: null, effectEndedAt: null, endReason: null, packets: 0, dropped: 0, outputFrameTime: null };
+                this.sessions.set(key, r);
+            }
+            r.seq = p.seq; r.phase = p.phase; r.packets++;
+            r.serverReceivedAt = p.serverReceivedAt; r.hostReceivedAt = Date.now(); r.lastUpdateAt = r.hostReceivedAt;
+            r.viewLagMs = p.viewLagMs; r.alignedToFrameAgoMs = Math.round(now - ft);
+            if (p.phase === 'start' && !r.effectStartedAt) r.effectStartedAt = r.hostReceivedAt;
+        },
+        drop(reason, key) { this.dropped[reason] = (this.dropped[reason] || 0) + 1; const r = this.sessions.get(key); if (r) r.dropped++; },
+        onEnd(key, now, cancel, timedOut) { const r = this.sessions.get(key); if (r) { r.effectEndedAt = Date.now(); r.endReason = timedOut ? 'timeout' : cancel ? 'cancel' : 'end'; } },
+        droppedTotal() { return Object.values(this.dropped).reduce((a, b) => a + b, 0); },
+        onSend(packet) {
+            const v = this.viewer; v.sent[packet.phase] = (v.sent[packet.phase] || 0) + 1; v.lastLag = ViewLag.last;
+            if (packet.phase !== 'update') { v.pending.set(packet.sessionId + ':' + packet.phase, nowMs()); if (v.pending.size > 50) v.pending.delete(v.pending.keys().next().value); }
+        },
+        onAck(a) {
+            if (!a || typeof a !== 'object') return;
+            const v = this.viewer, k = a.sessionId + ':' + a.phase, t = v.pending.get(k);
+            v.acks++; if (t != null) { v.lastAckMs = Math.round(nowMs() - t); v.pending.delete(k); }
+            v.lastAck = { phase: a.phase, effectType: a.effectType, forwarded: a.forwarded === true };
+        },
+        async pollOutput() { // 主播端：WebRTC 是否真的在送出影格、送出的是不是合成畫面
+            const all = deps.getPeerConnections ? deps.getPeerConnections() : null, wb = this.webrtc; if (!all) return;
+            let enc = 0, sent = 0;
+            for (const pc of all.outgoing) { try { (await pc.getStats()).forEach(r => { if (r.type === 'outbound-rtp' && r.kind === 'video') { enc += r.framesEncoded || 0; sent += r.framesSent || 0; } }); } catch (_) {} }
+            const t = nowMs(), peers = Math.max(1, all.outgoing.length);
+            if (wb.at) { const sec = (t - wb.at) / 1000; wb.encodedFps = Math.round((enc - wb.enc) / sec / peers); wb.sentFps = Math.round((sent - wb.sent) / sec / peers); }
+            wb.enc = enc; wb.sent = sent; wb.at = t; wb.peers = all.outgoing.length;
+            const ti = deps.getPublishedTrackInfo ? deps.getPublishedTrackInfo() : null;
+            wb.publishedSource = !ti || !ti.published ? 'none' : ti.published === ti.canvas ? 'canvas（已合成）' : 'raw camera（未合成）';
+        },
+        snapshot() {
+            const fmt = t => t ? new Date(t).toISOString().slice(11, 23) : null;
+            return {
+                role: deps.getRole(), level: this.level, lagCompensation: lagComp, frameNo: this.frameNo, framesComposed: this.framesComposed,
+                outputFrameTime: fmt(this.lastFrameAt ? performance.timeOrigin + this.lastFrameAt : 0), activeSessions: Host.count('pour') + Host.count('headpat') + Host.count('doodle') + Host.count('emoji'),
+                received: this.received, executed: this.executed, droppedPackets: this.droppedTotal(), dropped: { ...this.dropped }, wsRttMs: Math.round(Net.rttMs), webrtc: { ...this.webrtc },
+                sessions: [...this.sessions.values()].slice(-12).map(r => ({ ...r, serverReceivedAt: fmt(r.serverReceivedAt), hostReceivedAt: fmt(r.hostReceivedAt), effectStartedAt: fmt(r.effectStartedAt), lastUpdateAt: fmt(r.lastUpdateAt), effectEndedAt: fmt(r.effectEndedAt), outputFrameTime: fmt(r.outputFrameTime) })),
+                viewer: { tool: Viewer.tool, pressing: !!Viewer.active, sent: { ...this.viewer.sent }, acks: this.viewer.acks, lastAckMs: this.viewer.lastAckMs, lastAck: this.viewer.lastAck, videoFramesPerSec: this.viewer.framesPerSec, decodedFps: this.viewer.decodedFps, hostFrameNo: this.viewer.hostFrameNo, viewLag: ViewLag.last }
+            };
+        }
+    };
+
+    // 開發模式面板（DOM，只在本機顯示，不會進入直播影像）
+    const Panel = {
+        el: null, timer: 0, tick: 0,
+        start() {
+            if (!Diag.level || this.el || !deps.videoContainer) return;
+            const el = document.createElement('pre'); el.className = 'lc-ix-debug'; el.setAttribute('data-i18n-ignore', 'true'); el.setAttribute('aria-hidden', 'true');
+            deps.videoContainer.appendChild(el); this.el = el;
+            this.timer = setInterval(() => this.render(), 500);
+        },
+        render() {
+            const v = Diag.viewer; this.tick++;
+            if (this.tick % 2 === 0) { v.framesPerSec = v.frames - v.prevFrames; v.prevFrames = v.frames; }
+            if (deps.getRole() === 'host') {
+                if (this.tick % 2 === 0) Diag.pollOutput();
+                const s = Diag.snapshot(), w = s.webrtc, nowE = Date.now();
+                const ago = t => t ? `${Math.round(nowE - t)}ms前` : '-';
+                const rows = [...Diag.sessions.values()].slice(-6).map(r => `${r.effectType.padEnd(7)} ${String(r.phase).padEnd(6)} seq=${r.seq} ${String(r.sender).slice(0, 10).padEnd(10)} viewLag=${r.viewLagMs}ms 對齊=${r.alignedToFrameAgoMs}ms前影格 start=${ago(r.effectStartedAt)} upd=${ago(r.lastUpdateAt)} end=${r.effectEndedAt ? ago(r.effectEndedAt) + '(' + r.endReason + ')' : '-'} out=${ago(r.outputFrameTime)} drop=${r.dropped}`);
+                this.el.textContent = `[AR sync · host] frame#${s.frameNo} composed=${s.framesComposed} lagComp=${s.lagCompensation ? 'on' : 'off'} rtt=${s.wsRttMs}ms\n`
+                    + `WebRTC: source=${w.publishedSource} peers=${w.peers} encoded=${w.encodedFps ?? '-'}fps sent=${w.sentFps ?? '-'}fps\n`
+                    + `events: received=${s.received} executed=${s.executed} dropped=${s.droppedPackets} ${JSON.stringify(s.dropped)} active=${s.activeSessions}\n`
+                    + rows.join('\n');
+            } else {
+                const s = Diag.snapshot().viewer, lag = s.viewLag || {};
+                this.el.textContent = `[AR sync · viewer] tool=${s.tool || '-'} pressing=${s.pressing}\n`
+                    + `WS sent start/update/end=${s.sent.start}/${s.sent.update}/${s.sent.end}  server acks=${s.acks} last=${s.lastAck ? s.lastAck.phase + ' ' + (s.lastAck.forwarded ? 'forwarded' : 'NOT forwarded') + ' in ' + s.lastAckMs + 'ms' : '-'}\n`
+                    + `video: presented=${s.videoFramesPerSec ?? '-'}fps decoded=${s.decodedFps ?? '-'}fps host frame#=${s.hostFrameNo ?? '-'}\n`
+                    + `lag: video=${lag.videoAgeMs ?? '-'}ms (${lag.source || '-'}) + ws=${lag.wsOneWayMs ?? '-'}ms`;
+            }
+        }
+    };
+
+    // 主播分頁進入背景時，既有設計（selectedCameraVideoTrack）會改送原始攝影機畫面、不含特效。
+    // 為了讓所有人看到一致的結果，結束進行中的按住型互動與飛行中的 Emoji，避免回到前景時才出現別人沒看過的中途狀態。
+    function onHostVisibility() {
+        if (!document.hidden || deps.getRole() !== 'host') return;
+        const now = nowMs();
+        for (const s of Array.from(Host.sessions.values())) if (!s.endedAt) endSession(s, now, true);
+        Host.projectiles = [];
+    }
+
+    // 包裝既有 composeHostFrame（原函式不變）：影格編號、landmarks 歷史、診斷時間、開發模式影格標記
+    function composeHostFrameSynced(o) {
+        composeHostFrame(o);
+        Diag.framesComposed++; Diag.frameNo = (Diag.frameNo + 1) & 1023; Diag.lastFrameAt = o.now;
+        if (Host.w && Face.display && Face.conf > 0 && Host.hasState(o.now)) FaceHist.push(o.now, Face.display, Face.conf);
+        for (const [key, t] of Host.finished) if (o.now - t > SYNC.finishedTtlMs) Host.finished.delete(key);
+        if (Diag.level) { const ts = Date.now(); for (const s of Host.sessions.values()) if (!s.endedAt) { const r = Diag.sessions.get(s.key); if (r) r.outputFrameTime = ts; } }
+        if (Diag.level >= 2) drawFrameMarker(o.ctx, o.width, o.height, Diag.frameNo);
+    }
+
+    // ==================================================================
     // 11. 公開介面
     // ==================================================================
     // edit by yanxi - 新增：LiveCastInteractive 初始化介面
@@ -1806,6 +2189,9 @@
         Viewer.built = true;
         const start = () => {
             Viewer.init();
+            // edit by yanxi - 新增（v57.2 同步修復）：開發模式診斷面板；主播分頁進入背景時結束進行中的互動
+            Panel.start();
+            document.addEventListener('visibilitychange', onHostVisibility);
             if (deps.actionsBar) { // 主播端：清除畫面互動特效
                 const b = document.createElement('button');
                 b.type = 'button'; b.className = 'action-btn lc-ix-host-clear'; b.hidden = true;
@@ -1824,7 +2210,10 @@
         version: '57.1',
         init,
         // 主播端
-        composeHostFrame, needsFaceTracking, faceDetectInterval,
+        // edit by yanxi - 原始程式碼（修改前，保留備查）
+        // composeHostFrame, needsFaceTracking, faceDetectInterval,
+        // edit by yanxi - 修改後的程式碼（v57.2 同步修復）：對外的合成入口改為包裝版本（影格編號、landmarks 歷史、診斷）
+        composeHostFrame: composeHostFrameSynced, needsFaceTracking, faceDetectInterval,
         noteFaceSend(now) { Face.sentAt = now; },
         handleRemoteEvent,
         resetHost,
@@ -1846,6 +2235,12 @@
                 viewer: { tool: Viewer.tool, pressing: !!Viewer.active }
             };
         },
+        // edit by yanxi - 新增（v57.2 同步修復）：WebSocket 往返時間、伺服器轉送回覆、同步診斷與測試用開關
+        noteRtt: ms => Net.noteRtt(ms),
+        onAck: a => Diag.onAck(a),
+        syncDiagnostics: () => Diag.snapshot(),
+        debug: { get level() { return Diag.level; }, setLagCompensation(v) { lagComp = !!v; }, get frameNo() { return Diag.frameNo; }, decodeFrameMarker },
+        _sync: { FaceHist, Diag, ViewLag, Net, Clock, SYNC, makeAim, aimPoint, frameTimeFor },
         _internals: { Face, Body, Host, Doodle, Shake, Squash, Particles, Decals, Viewer, warpPoint, headLocal, faceAnchor, resolveFaceAnchor, validatePacket }
     };
 })();

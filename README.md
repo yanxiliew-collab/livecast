@@ -82,6 +82,9 @@ uvicorn main:app --reload --port 8000
 <!-- edit by yanxi - 新增：AR 互動特效模組說明 -->
 > **AR 互動特效（v57）**：灌酒／捏捏頭／臉部塗鴉／Emoji 攻擊。觀眾端事件經 WebSocket `interactive_effect` 送到伺服器驗證後只轉給主播，主播端在既有 `drawCameraFrame`（`independent-media-v43.js`）內合成到 `localOutputCanvas`，再經 WebRTC 送給所有觀眾。修改紀錄見 `YANXI_EDIT_LOG.md`。
 
+<!-- edit by yanxi - 新增（v57.2 同步修復）：AR 特效同步架構與開發模式診斷 -->
+> **AR 特效同步（v57.2）**：正式特效畫面只由主播端合成，主播預覽就是同一個 `localOutputCanvas`，觀眾端不自行繪製任何特效。觀眾送出的座標會附上 `viewLagMs`（自己畫面落後主播輸出的時間），主播端用約 2 秒的臉部 landmarks 歷史，對齊到「觀眾按下時看到的那一格」再判斷嘴巴／臉／身體，結果附著在主播影像上，所有觀眾看到同一個結果。開發時可在直播間網址加上 `&ixdebug=1`（同步診斷面板）或 `&ixdebug=2`（另外在畫面左下角加入影格編號，用來比對各端是否看到同一格）；一般使用不會顯示。
+
 **以下為舊版保留檔案（未被 `index.html` 或 `lobby.html` 載入，請勿修改）：**
 - `static/gift-effects.js`、`static/gift-effects.css`（已由 `gift-effects-v2.*` 取代）
 - `static/lobby-settings-v39.js`（已由 `lobby-settings-v54.js` 取代）

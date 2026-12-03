@@ -87,10 +87,20 @@
 .lc-ix-cursor-icon { position: absolute; left: 10px; top: -34px; font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 4px #0008); transition: transform .12s ease; }
 .lc-ix-cursor-ring { position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid #ffffffcc; box-shadow: 0 0 0 2px #0005; opacity: .65; }
 .lc-ix-cursor.is-pressing .lc-ix-cursor-ring { border-color: var(--ui-action, #55d6c2); opacity: 1; animation: lc-ix-hold 0.9s ease-in-out infinite; }
+/* edit by yanxi - 原功能停用（v57.2 同步修復）：按住時游標上的工具圖示會傾斜成「倒酒的酒瓶」、放開時播放「丟出」動畫，
+   這些本機動畫只有操作者看得到，看起來像另一份特效，與主播端合成的直播畫面不一致。改為只保留中性的按住提示圈。
 .lc-ix-cursor.is-pressing .lc-ix-cursor-icon { transform: scale(1.2) rotate(-12deg); }
 .lc-ix-capture[data-tool="pour"] .lc-ix-cursor.is-pressing .lc-ix-cursor-icon { transform: rotate(-115deg) scale(1.15); }
+*/
+/* edit by yanxi（v57.2）：以下這條 Emoji 蓄力提示圈規則內容未修改，只是位置落在兩段停用規則之間 */
 .lc-ix-capture[data-tool="emoji"] .lc-ix-cursor.is-pressing .lc-ix-cursor-ring { border-color: #f43f5e; animation: lc-ix-charge .9s ease-out forwards; }
+/* edit by yanxi - 原功能停用（v57.2 同步修復）：本機丟出動畫（原因同上）
 .lc-ix-cursor.is-thrown .lc-ix-cursor-icon { animation: lc-ix-thrown .35s ease-in forwards; }
+*/
+/* edit by yanxi - 新增（v57.2 同步修復）：按住時隱藏工具圖示，只留按住提示圈；特效畫面一律以直播影像為準 */
+.lc-ix-cursor.is-pressing .lc-ix-cursor-icon { opacity: 0; }
+/* edit by yanxi - 新增（v57.2 同步修復）：開發模式同步診斷面板（?ixdebug=1／2；只在本機顯示，不進入直播影像） */
+.lc-ix-debug { position: absolute; left: 8px; top: 8px; z-index: 60; max-width: calc(100% - 16px); max-height: 55%; overflow: auto; margin: 0; padding: 6px 8px; border-radius: 8px; background: rgba(2, 6, 23, .82); color: #a7f3d0; font: 11px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; pointer-events: none; }
 @keyframes lc-ix-hold { 0%, 100% { transform: scale(.85); } 50% { transform: scale(1.12); } }
 @keyframes lc-ix-charge { from { transform: scale(1.5); opacity: .4; } to { transform: scale(.7); opacity: 1; } }
 @keyframes lc-ix-thrown { 0% { transform: scale(1.3); opacity: 1; } 100% { transform: translate(-6px, 30px) scale(.3); opacity: 0; } }

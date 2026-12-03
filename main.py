@@ -54,6 +54,8 @@ class RoomState(BaseModel):
     publishers: List[str] = Field(default_factory=list)
     created_at: float = Field(default_factory=time.monotonic)
     host_joined: bool = False
+    # edit by yanxi - 新增（v58 互動權限）：主播是否允許觀眾使用四種 AR 互動特效（每個房間獨立，預設開啟；不影響禮物）
+    allow_viewer_interactions: bool = True
 
 active_rooms: Dict[str, RoomState] = {}
 sessions: Dict[str, str] = {}
@@ -300,6 +302,8 @@ async def create_room(req: CreateRoomRequest, authorization: Optional[str] = Hea
     while room_id in active_rooms:
         room_id = str(uuid.uuid4())[:6]
     new_room = RoomState(room_id=room_id, title=req.title.strip() or f"{host_username} 的實況頻道", host_username=host_username)
+    # edit by yanxi - 新增（v58 互動權限）：新房間沿用此主播上一次的「允許觀眾使用特效互動」選擇（從未設定則為預設開啟）
+    new_room.allow_viewer_interactions = host_interaction_prefs.get(host_username, True)
     active_rooms[room_id] = new_room
     return {"status": "success", "room_id": room_id, "title": new_room.title}
 
@@ -402,6 +406,29 @@ class InteractiveConnectionState:
         self.sessions: Dict[str, dict] = {}
         self.last_notice: Dict[str, float] = {}
         self.last_status = 0.0
+        # edit by yanxi - 新增（v58 互動權限）：此連線目前的使用者名稱（主播關閉互動時，代此觀眾送出 cancel end 給主播）
+        self.sender = ""
+
+
+# edit by yanxi - 新增（v58 互動權限）：每個房間目前連線的互動特效狀態（WebSocket → 狀態），主播關閉互動時用來結束所有進行中的 session
+INTERACTIVE_ROOM_STATES: Dict[str, Dict[WebSocket, InteractiveConnectionState]] = {}
+# edit by yanxi - 新增（v58 互動權限）：每位主播最後一次的「允許觀眾使用特效互動」選擇（伺服器記憶體；主播斷線後重新開台沿用，伺服器重啟後回到預設開啟）
+host_interaction_prefs: Dict[str, bool] = {}
+INTERACTION_PERMISSION_DISABLED_MESSAGE = "主播目前已關閉互動特效"
+
+
+async def set_viewer_interaction_permission(room_id: str, room_meta: RoomState, allowed: bool):
+    """edit by yanxi - 新增（v58 互動權限）：更新房間的觀眾互動權限；關閉時立刻結束所有觀眾進行中的互動，再廣播給整個房間"""
+    room_meta.allow_viewer_interactions = allowed
+    host_interaction_prefs[room_meta.host_username] = allowed
+    if not allowed:
+        # 進行中的互動（按住中的灌酒／捏捏頭／塗鴉、瞄準中的 Emoji）由伺服器代送 cancel end 給主播，之後的 update／end 一律丟棄
+        for state in list(INTERACTIVE_ROOM_STATES.get(room_id, {}).values()):
+            await expire_interactive_sessions(room_id, state, state.sender, force=True)
+    await manager.broadcast(room_id, json.dumps({
+        "type": "interaction_permission", "allowed": allowed,
+        "host_username": room_meta.host_username, "sender": room_meta.host_username
+    }), exclude=None)
 
 
 def _interactive_unit(value):
@@ -534,6 +561,9 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
     current_sender = auth_username or f"訪客_{secrets.token_hex(2)}"
     # edit by yanxi - 新增：此連線的互動特效狀態（頻率限制、進行中的 session）
     ix_state = InteractiveConnectionState()
+    # edit by yanxi - 新增（v58 互動權限）：登記此連線的互動狀態，主播關閉互動時才能結束此觀眾進行中的 session
+    ix_state.sender = current_sender
+    INTERACTIVE_ROOM_STATES.setdefault(room_id, {})[websocket] = ix_state
     try:
         while True:
             data = await websocket.receive_text()
@@ -553,11 +583,21 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                 # }:
                 #     continue
                 # edit by yanxi - 修改後的程式碼：白名單加入 interactive_effect（其餘封包類型不變）
+                # edit by yanxi - 原始程式碼（v58 互動權限修改前，保留備查）
+                # if p_type not in {
+                #     "ping", "join", "close_room", "cohost_request", "cohost_response",
+                #     "cohost_hangup", "youtube_music", "chat", "caption", "caption_clear", "action_notice",
+                #     "webrtc_offer", "webrtc_answer", "webrtc_ice", "webrtc_ready",
+                #     "video_start", "video_stop", "stress_probe", "interactive_effect"  # edit by yanxi - 修改：新增 interactive_effect
+                # }:
+                #     continue
+                # edit by yanxi - 修改後的程式碼（v58 互動權限）：白名單再加入 interaction_permission（只有主播能用，下方驗證）
                 if p_type not in {
                     "ping", "join", "close_room", "cohost_request", "cohost_response",
                     "cohost_hangup", "youtube_music", "chat", "caption", "caption_clear", "action_notice",
                     "webrtc_offer", "webrtc_answer", "webrtc_ice", "webrtc_ready",
-                    "video_start", "video_stop", "stress_probe", "interactive_effect"  # edit by yanxi - 修改：新增 interactive_effect
+                    "video_start", "video_stop", "stress_probe", "interactive_effect",  # edit by yanxi - 修改：新增 interactive_effect
+                    "interaction_permission"  # edit by yanxi - 新增（v58 互動權限）
                 }:
                     continue
                 # edit by yanxi - 新增：每個封包（含 ping 心跳）都檢查此連線是否有逾時的互動 session
@@ -596,6 +636,7 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                     replaced_connection = await manager.set_user(room_id, websocket, sender)
                     packet["sender"] = sender
                     data = json.dumps(packet)
+                    ix_state.sender = sender  # edit by yanxi - 新增（v58 互動權限）
 
                 room_meta = active_rooms.get(room_id)
                 if replaced_connection and room_meta and sender in room_meta.publishers:
@@ -619,6 +660,16 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                         continue  # 主播不能對自己送出互動
                     clean = sanitize_interactive_packet(packet)
                     if not clean:
+                        continue
+                    # edit by yanxi - 新增（v58 互動權限）：主播關閉「允許觀眾使用特效互動」時，伺服器拒絕觀眾所有互動事件
+                    #   （start／update／end／清除塗鴉都不轉送；關閉當下進行中的 session 已由 set_viewer_interaction_permission 代送 cancel end）
+                    if not room_meta.allow_viewer_interactions:
+                        if clean["phase"] == "start":
+                            now_disabled = time.monotonic()
+                            if now_disabled - ix_state.last_status > 2:
+                                ix_state.last_status = now_disabled
+                                await websocket.send_text(json.dumps({"type": "interactive_status", "status": "interactions_disabled",
+                                                                      "message": INTERACTION_PERMISSION_DISABLED_MESSAGE}))
                         continue
                     now_mono = time.monotonic()
                     if not ix_state.bucket.take(now_mono):
@@ -683,6 +734,21 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                             "type": "interactive_notice", "sender": sender, "effectType": effect,
                             "content": f"使用互動 [{INTERACTIVE_EFFECT_LABELS[effect]}]"
                         }), exclude=None)
+                    continue
+
+                # edit by yanxi - 新增（v58 互動權限）：只有通過登入驗證的本房主播可以切換「允許觀眾使用特效互動」
+                if p_type == "interaction_permission":
+                    if not (room_meta and room_meta.is_active and auth_username
+                            and sender == auth_username == room_meta.host_username):
+                        await websocket.send_text(json.dumps({
+                            "type": "auth_required", "scope": "interactive",
+                            "message": "只有主播可以變更觀眾互動特效權限。"
+                        }))
+                        continue
+                    allowed = packet.get("allowed")
+                    if not isinstance(allowed, bool):
+                        continue
+                    await set_viewer_interaction_permission(room_id, room_meta, allowed)
                     continue
 
                 if p_type.startswith("webrtc_"):
@@ -780,7 +846,11 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
                         "authenticated": bool(auth_username),
                         "publishers": room_meta.publishers if room_meta else [],
                         "room_title": room_meta.title if room_meta else f"頻道 {room_id}",
-                        "host_username": room_meta.host_username if room_meta else ""
+                        # edit by yanxi - 原始程式碼（v58 互動權限修改前，保留備查）
+                        # "host_username": room_meta.host_username if room_meta else ""
+                        # edit by yanxi - 修改後的程式碼（v58 互動權限）：補上逗號，並告知（重新）加入者目前的觀眾互動權限
+                        "host_username": room_meta.host_username if room_meta else "",
+                        "allow_viewer_interactions": room_meta.allow_viewer_interactions if room_meta else True
                     }))
                     if room_meta and room_meta.youtube_music:
                         await websocket.send_text(json.dumps(room_meta.youtube_music))
@@ -895,4 +965,10 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, token: str = Qu
             await expire_interactive_sessions(room_id, ix_state, current_sender, force=True)
         except Exception:
             pass
+        # edit by yanxi - 新增（v58 互動權限）：取消登記此連線的互動狀態；房間最後一條連線離開時一併移除
+        room_ix_states = INTERACTIVE_ROOM_STATES.get(room_id)
+        if room_ix_states is not None:
+            room_ix_states.pop(websocket, None)
+            if not room_ix_states:
+                INTERACTIVE_ROOM_STATES.pop(room_id, None)
         await cleanup_room_connection(room_id, websocket, current_sender, auth_username)

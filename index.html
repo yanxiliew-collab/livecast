@@ -856,7 +856,9 @@
     <!-- edit by yanxi - 新增：AR 互動特效樣式（選單、工具列、按住回饋） -->
     <!-- edit by yanxi - 原始程式碼（修改前，保留備查）：<link rel="stylesheet" href="/static/interactive-effects.css?v=57-4"> -->
     <!-- edit by yanxi - 修改後的程式碼（v57.2 同步修復）：更新快取版本號 -->
-    <link rel="stylesheet" href="/static/interactive-effects.css?v=57-5">
+    <!-- edit by yanxi - 原始程式碼（v58 修改前，保留備查）：<link rel="stylesheet" href="/static/interactive-effects.css?v=57-5"> -->
+    <!-- edit by yanxi - 修改後的程式碼（v58 互動權限）：更新快取版本號（主播互動權限開關、觀眾端停用狀態） -->
+    <link rel="stylesheet" href="/static/interactive-effects.css?v=58-1">
     <link rel="stylesheet" href="/static/themes.css?v=20261116-v32">
 <style>.remote-audio-unlock[hidden]{display:none!important}</style>
 <style>#roomSubtitleOverlay{z-index:30;bottom:20px}</style>
@@ -1003,7 +1005,9 @@
     <!-- edit by yanxi - 修改後的程式碼（v57.4 方向修正）：更新快取版本號（文字／貼圖方向與自拍鏡像分開） -->
     <!-- edit by yanxi - 原始程式碼（v57.5 修改前，保留備查）：<script src="/static/interactive-effects.js?v=57-10"></script> -->
     <!-- edit by yanxi - 修改後的程式碼（v57.5 自拍鏡像開關）：更新快取版本號（預覽可切換鏡像） -->
-    <script src="/static/interactive-effects.js?v=57-11"></script>
+    <!-- edit by yanxi - 原始程式碼（v58 修改前，保留備查）：<script src="/static/interactive-effects.js?v=57-11"></script> -->
+    <!-- edit by yanxi - 修改後的程式碼（v58 互動權限）：更新快取版本號（主播互動權限開關、觀眾端停用狀態） -->
+    <script src="/static/interactive-effects.js?v=58-1"></script>
     <!-- edit by yanxi - 新增（v57.3 遮擋修復）：主播端影格驅動合成排程（主播視窗被遮住時仍持續合成 AR 特效） -->
     <script src="/static/host-frame-pump.js?v=57-4"></script>
     <dialog id="leaveConfirmDialog" class="leave-confirm" aria-labelledby="leaveConfirmTitle" aria-describedby="leaveConfirmDescription">
@@ -1573,6 +1577,8 @@
 						updateBgmControls();
 						// edit by yanxi - 新增：角色確定後同步互動特效引擎（主播不使用觀眾端工具）
 						window.LiveCastInteractive?.onRoleAssigned(userRole);
+						// edit by yanxi - 新增（v58 互動權限）：（重新）加入房間時套用伺服器目前的「允許觀眾使用特效互動」狀態
+						window.LiveCastInteractive?.onInteractionPermission?.(packet.allow_viewer_interactions !== false, "role");
 						roomReady = true;
                         document.documentElement.dataset.roomReady = "true";
 						flushPendingActions();
@@ -1722,7 +1728,14 @@
                     }
                     if (packet.type === "interactive_status") {
                         if (packet.status === "host_not_streaming") window.LiveCastInteractive?.exitEffect();
+                        // edit by yanxi - 新增（v58 互動權限）：伺服器拒絕（主播已關閉互動）時同步本機狀態，避免停留在舊的開啟狀態
+                        if (packet.status === "interactions_disabled") window.LiveCastInteractive?.onInteractionPermission?.(false, "status");
                         if (typeof packet.message === "string") triggerToast(packet.message);
+                        return;
+                    }
+                    // edit by yanxi - 新增（v58 互動權限）：主播切換「允許觀眾使用特效互動」後的伺服器廣播（主播與所有觀眾都會收到）
+                    if (packet.type === "interaction_permission") {
+                        if (typeof packet.allowed === "boolean") window.LiveCastInteractive?.onInteractionPermission?.(packet.allowed, "change");
                         return;
                     }
                     if (packet.type === "action_notice") {

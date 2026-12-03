@@ -865,6 +865,18 @@ malayDictionary.set('連線中…', 'Menyambung…');
  ['自拍鏡像已開啟：只有你自己看到的攝影機預覽會左右鏡像，觀眾看到的畫面不受影響。','Mirror Selfie Preview is on: only your own camera preview is mirrored. Viewers see the normal video.','Selfie-Vorschau wird gespiegelt: Nur deine eigene Kameravorschau ist gespiegelt. Zuschauer sehen das normale Video.','Cermin Pratonton Swafoto dihidupkan: hanya pratonton kamera anda sendiri dicerminkan. Penonton melihat video biasa.'],
  ['自拍鏡像已關閉：你的攝影機預覽恢復正常方向，觀眾看到的畫面不受影響。','Mirror Selfie Preview is off: your camera preview shows the normal direction. Viewers see the normal video.','Selfie-Vorschau wird nicht gespiegelt: Deine Kameravorschau zeigt wieder die normale Richtung. Zuschauer sehen das normale Video.','Cermin Pratonton Swafoto dimatikan: pratonton kamera anda kembali ke arah biasa. Penonton melihat video biasa.']
 ].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
+// edit by yanxi - 新增（v58 互動權限）：「允許觀眾使用特效互動」開關、觀眾端停用提示與伺服器拒絕訊息（另立陣列加入，不改動原陣列內容）
+[
+ ['允許觀眾使用特效互動','Allow Viewer Interactions','Zuschauer-Interaktionen erlauben','Benarkan Interaksi Penonton'],
+ ['開啟中：觀眾可以使用灌酒、捏捏頭、臉部塗鴉與 Emoji 攻擊。禮物不受此開關影響。','On: viewers can use Pour a Drink, Head Pat, Face Doodle and Emoji Attack. Gifts are not affected by this switch.','An: Zuschauer können Einschenken, Kopftätscheln, Gesichtskritzelei und Emoji-Angriff nutzen. Geschenke sind davon nicht betroffen.','Hidup: penonton boleh menggunakan Tuang Minuman, Tepuk Kepala, Contengan Muka dan Serangan Emoji. Hadiah tidak terjejas oleh suis ini.'],
+ ['已關閉：觀眾目前無法使用灌酒、捏捏頭、臉部塗鴉與 Emoji 攻擊。禮物不受此開關影響。','Off: viewers cannot use Pour a Drink, Head Pat, Face Doodle or Emoji Attack right now. Gifts are not affected by this switch.','Aus: Zuschauer können Einschenken, Kopftätscheln, Gesichtskritzelei und Emoji-Angriff derzeit nicht nutzen. Geschenke sind davon nicht betroffen.','Mati: penonton tidak boleh menggunakan Tuang Minuman, Tepuk Kepala, Contengan Muka atau Serangan Emoji buat masa ini. Hadiah tidak terjejas oleh suis ini.'],
+ ['主播目前已關閉互動特效','The host has disabled interactive effects','Der Host hat die Interaktionseffekte deaktiviert','Hos telah mematikan kesan interaktif'],
+ ['主播已重新開放互動特效','The host has enabled interactive effects again','Der Host hat die Interaktionseffekte wieder aktiviert','Hos telah menghidupkan semula kesan interaktif'],
+ ['已允許觀眾使用特效互動。','Viewer interactions are now allowed.','Zuschauer-Interaktionen sind jetzt erlaubt.','Interaksi penonton kini dibenarkan.'],
+ ['已關閉觀眾特效互動，進行中的互動已停止。','Viewer interactions are now off. Effects in progress have stopped.','Zuschauer-Interaktionen sind jetzt aus. Laufende Effekte wurden beendet.','Interaksi penonton kini dimatikan. Kesan yang sedang berjalan telah dihentikan.'],
+ ['互動權限尚未變更，請確認連線後再試一次。','The interaction setting was not changed. Check your connection and try again.','Die Interaktionseinstellung wurde nicht geändert. Prüfe deine Verbindung und versuche es erneut.','Tetapan interaksi tidak diubah. Semak sambungan anda dan cuba lagi.'],
+ ['只有主播可以變更觀眾互動特效權限。','Only the host can change viewer interaction permissions.','Nur der Host kann die Interaktionsrechte der Zuschauer ändern.','Hanya hos boleh menukar kebenaran interaksi penonton.']
+].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
 const dictionaries = {en: dictionary, de: germanDictionary, ms: malayDictionary};
 const reverse = new Map([...dictionary, ...germanDictionary, ...malayDictionary].map(([zh,value])=>[value,zh]));
 let lang;

@@ -1212,6 +1212,8 @@
     function handleRemoteEvent(raw) {
         if (deps.getRole() !== 'host' || !deps.isHostStreaming()) return;
         const p = validatePacket(raw); if (!p) return;
+        // edit by yanxi - 新增（v58 互動權限）：主播已關閉觀眾互動時只接受結束事件（伺服器已先拒絕；這裡是第二道防線）
+        if (!Perm.allowed && p.phase !== 'end') return;
         const now = nowMs(), w = Host.w, h = Host.h;
         Host.faceDemandUntil = Math.max(Host.faceDemandUntil, now + CFG.faceDemandMs);
         deps.ensureFaceMesh();
@@ -1823,6 +1825,8 @@
         hostVideo() { const m = deps.getHostMedia(); const v = m && m.video; return v && v.srcObject && v.srcObject.getVideoTracks && v.srcObject.getVideoTracks().length ? v : null; },
         select(effect) {
             if (!EFFECT_TYPES.includes(effect) || deps.getRole() === 'host') return;
+            // edit by yanxi - 新增（v58 互動權限）：主播關閉互動時不可選擇特效
+            if (!Perm.allowed) { deps.toast(PERM_TEXT.disabled); Perm.render(); return; }
             if (!deps.canInteract('登入或註冊後才能使用 AR 互動特效。')) return;
             if (!this.hostVideo()) { deps.toast('主播尚未開啟鏡頭，暫時無法使用 AR 互動特效。'); return; }
             this.endActive('switch');
@@ -1904,6 +1908,8 @@
             if (!this.tool || this.active) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             e.preventDefault();
+            // edit by yanxi - 新增（v58 互動權限）：權限已關閉（例如廣播剛到）時不送出 start，直接結束工具
+            if (!Perm.allowed) { this.exit('permission'); deps.toast(PERM_TEXT.disabled); return; }
             const pt = this.mapPointer(e.clientX, e.clientY);
             if (!pt) return;
             if (!pt.inside) { deps.toast('請在主播畫面範圍內操作。'); return; }
@@ -1991,6 +1997,7 @@
             this.ghostFade();
         },
         clearDoodles() {
+            if (!Perm.allowed) { deps.toast(PERM_TEXT.disabled); return; } // edit by yanxi - 新增（v58 互動權限）
             if (!this.socketReady()) { deps.toast('頻道尚未連線，請稍候再送出互動。'); return; }
             this.send(makeSessionId(), 'doodle', 'start', 0.5, 0.5, { action: 'clear' });
             this.clearGhost(); deps.toast('已清除你的臉部塗鴉。');
@@ -2387,6 +2394,102 @@
     // ==================================================================
     // 11. 公開介面
     // ==================================================================
+    // ==================================================================
+    // 13. edit by yanxi - 新增（v58 互動權限）：主播「允許觀眾使用特效互動」開關
+    //   權限以伺服器（main.py）為準：主播按下開關只送出 interaction_permission 請求，
+    //   畫面狀態一律等伺服器廣播（interaction_permission）或身分指派（role_assignment）後才更新。
+    //   關閉時：伺服器拒絕觀眾所有互動事件，並代送 cancel end 結束進行中的互動；
+    //     觀眾端：四個 AR 按鈕停用、選單顯示提示、已選擇的工具與按住中的互動立即結束；
+    //     主播端：進行中的互動（倒酒、摸頭、正在畫的筆畫、瞄準與飛行中的 Emoji）立即停止；
+    //     已完成的塗鴉與污漬保留，主播可用「🧽 清除互動」清除。六種禮物不受影響。
+    // ==================================================================
+    const PERM_TEXT = {
+        label: '允許觀眾使用特效互動',
+        hintOn: '開啟中：觀眾可以使用灌酒、捏捏頭、臉部塗鴉與 Emoji 攻擊。禮物不受此開關影響。',
+        hintOff: '已關閉：觀眾目前無法使用灌酒、捏捏頭、臉部塗鴉與 Emoji 攻擊。禮物不受此開關影響。',
+        disabled: '主播目前已關閉互動特效',
+        enabled: '主播已重新開放互動特效',
+        hostOn: '已允許觀眾使用特效互動。',
+        hostOff: '已關閉觀眾特效互動，進行中的互動已停止。',
+        failed: '互動權限尚未變更，請確認連線後再試一次。'
+    };
+    const Perm = {
+        allowed: true, pending: null, pendingTimer: 0, switchEl: null, noticeEl: null,
+        build() {
+            if (deps.actionsBar && !this.switchEl) { // 主播端開關（觀眾端隱藏）
+                const b = document.createElement('button');
+                b.type = 'button'; b.id = 'viewerInteractionSwitch'; b.className = 'action-btn lc-ix-perm-switch on'; b.hidden = true;
+                b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', 'true');
+                b.setAttribute('aria-label', PERM_TEXT.label); b.setAttribute('aria-describedby', 'viewerInteractionHint');
+                b.innerHTML = '<span class="lc-ix-perm-icon" aria-hidden="true">✨</span><span class="lc-ix-perm-label"></span><span class="lc-ix-perm-track" aria-hidden="true"><span class="lc-ix-perm-knob"></span></span><span class="lc-ix-perm-hint" id="viewerInteractionHint"></span>';
+                b.querySelector('.lc-ix-perm-label').textContent = PERM_TEXT.label;
+                b.addEventListener('click', () => this.request(!this.allowed));
+                const anchor = Host.clearBtn || deps.actionsBar.querySelector('.leave-btn');
+                deps.actionsBar.insertBefore(b, anchor || null);
+                this.switchEl = b;
+            }
+            const hint = document.querySelector('.lc-ix-menu-hint');
+            if (hint && !this.noticeEl) { // 觀眾端選單提示
+                const n = document.createElement('p');
+                n.className = 'lc-ix-perm-notice'; n.hidden = true; n.setAttribute('role', 'status'); n.setAttribute('aria-live', 'polite');
+                n.textContent = PERM_TEXT.disabled;
+                hint.after(n);
+                this.noticeEl = n;
+            }
+            this.render();
+        },
+        render() {
+            const host = deps.getRole() === 'host', on = this.allowed, b = this.switchEl;
+            if (b) {
+                b.hidden = !host;
+                b.parentElement?.classList.toggle('has-ix-perm-switch', host); // 手機版操作列依此縮小其他項目（見 interactive-effects.css）
+                b.classList.toggle('on', on);
+                b.setAttribute('aria-checked', String(on));
+                const tip = on ? PERM_TEXT.hintOn : PERM_TEXT.hintOff;
+                if (b.dataset.tip !== tip) { b.dataset.tip = tip; b.title = tip; b.querySelector('.lc-ix-perm-hint').textContent = tip; }
+                if (this.pending === null) b.removeAttribute('aria-busy'); else b.setAttribute('aria-busy', 'true');
+            }
+            if (this.noticeEl) this.noticeEl.hidden = host || on;
+            const off = !host && !on;
+            document.querySelectorAll('.lc-ix-choice[data-ix-effect]').forEach(btn => {
+                if (btn.disabled !== off) btn.disabled = off;
+                if (off) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
+            });
+        },
+        request(allowed) {
+            if (deps.getRole() !== 'host' || this.pending !== null) return;
+            const sock = deps.getSocket();
+            if (!sock || sock.readyState !== WebSocket.OPEN || !deps.isRoomReady()) { deps.toast(PERM_TEXT.failed); return; }
+            try { sock.send(JSON.stringify({ type: 'interaction_permission', allowed: !!allowed, sender: deps.getUserName() })); }
+            catch (_) { deps.toast(PERM_TEXT.failed); return; }
+            this.pending = !!allowed; this.render();
+            clearTimeout(this.pendingTimer);
+            this.pendingTimer = setTimeout(() => { if (this.pending !== null) { this.pending = null; this.render(); deps.toast(PERM_TEXT.failed); } }, 4000);
+        },
+        // source：'role'（加入／重新加入房間時伺服器告知的目前狀態）或 'change'（主播切換後的伺服器廣播）
+        apply(allowed, source) {
+            allowed = allowed !== false;
+            const changed = this.allowed !== allowed, host = deps.getRole() === 'host';
+            this.allowed = allowed;
+            if (this.pending !== null) { clearTimeout(this.pendingTimer); this.pending = null; }
+            if (!allowed) {
+                if (Viewer.tool || Viewer.active) Viewer.exit('permission');
+                if (host) stopViewerInteractions();
+            }
+            this.render();
+            if (source !== 'change') return;
+            if (host) deps.toast(allowed ? PERM_TEXT.hostOn : PERM_TEXT.hostOff);
+            else if (changed) deps.toast(allowed ? PERM_TEXT.enabled : PERM_TEXT.disabled);
+        }
+    };
+    // edit by yanxi - 新增（v58 互動權限）：主播端立即結束所有觀眾進行中的互動（已完成的塗鴉與污漬保留）
+    function stopViewerInteractions() {
+        const now = nowMs();
+        for (const s of Host.sessions.values()) if (!s.endedAt) endSession(s, now, true);
+        Host.projectiles = [];
+        updateClearButton(now, true);
+    }
+
     // edit by yanxi - 新增：LiveCastInteractive 初始化介面
     function init(options) {
         deps = Object.assign({}, deps, options || {});
@@ -2409,6 +2512,7 @@
                 deps.actionsBar.insertBefore(b, leave || null);
                 Host.clearBtn = b;
             }
+            Perm.build(); // edit by yanxi - 新增（v58 互動權限）：主播開關與觀眾端停用提示
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true }); else start();
     }
@@ -2428,7 +2532,14 @@
         // 觀眾端
         selectEffect: effect => Viewer.select(effect),
         exitEffect: () => Viewer.exit('api'),
-        onRoleAssigned(role) { if (role === 'host') Viewer.exit('role'); },
+        // edit by yanxi - 原始程式碼（v58 互動權限修改前，保留備查）
+        // onRoleAssigned(role) { if (role === 'host') Viewer.exit('role'); },
+        // edit by yanxi - 修改後的程式碼（v58 互動權限）：角色確定後一併更新互動權限開關（主播顯示開關、觀眾顯示停用狀態）
+        onRoleAssigned(role) { if (role === 'host') Viewer.exit('role'); Perm.render(); },
+        // edit by yanxi - 新增（v58 互動權限）：伺服器告知的觀眾互動權限（role_assignment／interaction_permission）
+        onInteractionPermission: (allowed, source) => Perm.apply(allowed, source),
+        get viewerInteractionsAllowed() { return Perm.allowed; },
+        setViewerInteractionsAllowed: allowed => Perm.request(allowed),
         onConnectionLost() { const had = !!Viewer.tool; Viewer.exit('socket'); if (had) deps.toast('連線中斷，互動特效已停止。'); },
         onHostVideoStopped(sender) { if (sender && sender === deps.getHostUsername() && Viewer.tool) { Viewer.exit('host-video'); deps.toast('主播已關閉鏡頭，互動特效已結束。'); } },
         // 診斷（測試與除錯用）

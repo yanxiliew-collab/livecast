@@ -801,6 +801,101 @@ const malayDictionary = new Map(Object.entries({
 dictionary.set('連線中…', 'Connecting…');
 germanDictionary.set('連線中…', 'Verbinden…');
 malayDictionary.set('連線中…', 'Menyambung…');
+// edit by yanxi - 新增：AR 互動特效（灌酒／捏捏頭／臉部塗鴉／Emoji 攻擊）介面翻譯：繁中 → 英文／德文／馬來文
+[
+ ['AR 互動特效','AR Interactive Effects','AR-Interaktionseffekte','Kesan Interaktif AR'],
+ ['選擇後在主播畫面上按住、拖曳或點擊，特效會即時合成進直播畫面。','Choose one, then press, drag or tap on the host\'s video. The effect is blended into the live stream in real time.','Wähle einen Effekt und halte, ziehe oder tippe auf das Video des Hosts. Der Effekt wird in Echtzeit in den Livestream eingeblendet.','Pilih satu, kemudian tekan, seret atau ketik pada video hos. Kesan akan digabungkan ke dalam siaran langsung secara masa nyata.'],
+ ['🍾 灌酒','🍾 Pour a Drink','🍾 Einschenken','🍾 Tuang Minuman'],
+ ['按住倒酒・對準嘴巴冒泡','Hold to pour · Aim at the mouth for bubbles','Halten zum Einschenken · Mund treffen für Bläschen','Tahan untuk tuang · Sasar mulut untuk buih'],
+ ['🖐️ 捏捏頭','🖐️ Head Pat','🖐️ Kopftätscheln','🖐️ Tepuk Kepala'],
+ ['手掌摸頭・頭部果凍回彈','A hand pats the head · Jelly bounce','Eine Hand tätschelt den Kopf · Wackelpudding-Effekt','Tangan menepuk kepala · Lantunan jeli'],
+ ['✍️ 臉部塗鴉','✍️ Face Doodle','✍️ Gesichtskritzelei','✍️ Contengan Muka'],
+ ['畫在臉上・跟著臉部移動','Draw on the face · Follows the face','Aufs Gesicht malen · Folgt dem Gesicht','Lukis pada muka · Mengikut pergerakan muka'],
+ ['🍅 Emoji 攻擊','🍅 Emoji Attack','🍅 Emoji-Angriff','🍅 Serangan Emoji'],
+ ['丟 Emoji・只有主播晃動','Throw emoji · Only the host shakes','Emoji werfen · Nur der Host wackelt','Baling emoji · Hanya hos bergegar'],
+ ['AR 互動特效工具列','AR interactive effects toolbar','Werkzeugleiste für AR-Interaktionseffekte','Bar alat kesan interaktif AR'],
+ ['結束互動特效','Close interactive effect','Interaktionseffekt beenden','Tutup kesan interaktif'],
+ ['灌酒','Pour a Drink','Einschenken','Tuang Minuman'],
+ ['捏捏頭','Head Pat','Kopftätscheln','Tepuk Kepala'],
+ ['臉部塗鴉','Face Doodle','Gesichtskritzelei','Contengan Muka'],
+ ['Emoji 攻擊','Emoji Attack','Emoji-Angriff','Serangan Emoji'],
+ ['按住主播畫面倒酒，拖曳可改變落點','Hold on the host\'s video to pour; drag to move the stream','Auf dem Video des Hosts halten zum Einschenken; ziehen, um den Strahl zu bewegen','Tahan pada video hos untuk menuang; seret untuk menggerakkan aliran'],
+ ['按住主播頭部，手掌會摸摸頭','Hold on the host\'s head to give a head pat','Auf dem Kopf des Hosts halten, um ihn zu tätscheln','Tahan pada kepala hos untuk menepuk kepala'],
+ ['在主播臉上按住拖曳即可畫畫','Press and drag on the host\'s face to draw','Auf dem Gesicht des Hosts drücken und ziehen, um zu malen','Tekan dan seret pada muka hos untuk melukis'],
+ ['選擇 Emoji，點擊主播畫面丟出去','Pick an emoji, then tap the host\'s video to throw it','Wähle ein Emoji und tippe auf das Video des Hosts, um es zu werfen','Pilih emoji, kemudian ketik video hos untuk membalingnya'],
+ ['倒酒中…放開即停止','Pouring… release to stop','Wird eingeschenkt… loslassen zum Stoppen','Sedang menuang… lepaskan untuk berhenti'],
+ ['摸頭中…放開手掌就會離開','Patting… release and the hand leaves','Tätscheln… loslassen, dann geht die Hand weg','Sedang menepuk… lepaskan dan tangan akan pergi'],
+ ['繪製中…','Drawing…','Zeichnen…','Sedang melukis…'],
+ ['瞄準中…放開即丟出','Aiming… release to throw','Zielen… loslassen zum Werfen','Sedang membidik… lepaskan untuk membaling'],
+ ['主播尚未開啟鏡頭','The host\'s camera is off','Die Kamera des Hosts ist aus','Kamera hos belum dihidupkan'],
+ ['畫筆顏色','Pen color','Stiftfarbe','Warna pen'],
+ ['紅色畫筆','Red pen','Roter Stift','Pen merah'],
+ ['藍色畫筆','Blue pen','Blauer Stift','Pen biru'],
+ ['黑色畫筆','Black pen','Schwarzer Stift','Pen hitam'],
+ ['粉紅色畫筆','Pink pen','Rosa Stift','Pen merah jambu'],
+ ['粗細','Size','Stärke','Saiz'],
+ ['畫筆粗細','Pen size','Stiftstärke','Saiz pen'],
+ ['清除塗鴉','Clear doodles','Kritzeleien löschen','Padam contengan'],
+ ['選擇 Emoji','Choose an emoji','Emoji auswählen','Pilih emoji'],
+ ['番茄','Tomato','Tomate','Tomato'],
+ ['雞蛋','Egg','Ei','Telur'],
+ ['大便','Poop','Kackhaufen','Najis'],
+ ['小丑','Clown','Clown','Badut'],
+ ['魚','Fish','Fisch','Ikan'],
+ ['香蕉','Banana','Banane','Pisang'],
+ ['冰塊','Ice cube','Eiswürfel','Ketulan ais'],
+ ['愛心','Heart','Herz','Hati'],
+ ['登入或註冊後才能使用 AR 互動特效。','Sign in or create an account to use AR interactive effects.','Melde dich an oder registriere dich, um AR-Interaktionseffekte zu nutzen.','Log masuk atau daftar untuk menggunakan kesan interaktif AR.'],
+ ['主播尚未開啟鏡頭，暫時無法使用 AR 互動特效。','The host\'s camera is off, so AR interactive effects are unavailable for now.','Die Kamera des Hosts ist aus. AR-Interaktionseffekte sind derzeit nicht verfügbar.','Kamera hos belum dihidupkan, jadi kesan interaktif AR belum boleh digunakan.'],
+ ['請在主播畫面範圍內操作。','Please press inside the host\'s video.','Bitte innerhalb des Videos des Hosts drücken.','Sila tekan di dalam video hos.'],
+ ['單次互動時間已達上限，請放開後再試一次。','This interaction reached its time limit. Release and try again.','Diese Interaktion hat ihr Zeitlimit erreicht. Loslassen und erneut versuchen.','Interaksi ini telah mencapai had masa. Lepaskan dan cuba lagi.'],
+ ['連線中斷，互動特效已停止。','Connection lost. The interactive effect has stopped.','Verbindung unterbrochen. Der Interaktionseffekt wurde beendet.','Sambungan terputus. Kesan interaktif telah dihentikan.'],
+ ['已清除你的臉部塗鴉。','Your face doodles were cleared.','Deine Gesichtskritzeleien wurden gelöscht.','Contengan muka anda telah dipadam.'],
+ ['主播已關閉鏡頭，互動特效已結束。','The host turned off the camera. The interactive effect has ended.','Der Host hat die Kamera ausgeschaltet. Der Interaktionseffekt wurde beendet.','Hos telah mematikan kamera. Kesan interaktif telah tamat.'],
+ ['🧽 清除互動','🧽 Clear effects','🧽 Effekte löschen','🧽 Padam kesan'],
+ ['清除主播畫面上的所有互動特效','Clear all interactive effects from your video','Alle Interaktionseffekte aus deinem Video entfernen','Padam semua kesan interaktif daripada video anda'],
+ ['已清除畫面上的互動特效。','Interactive effects cleared from your video.','Interaktionseffekte wurden aus deinem Video entfernt.','Kesan interaktif telah dipadam daripada video anda.'],
+ ['訪客只能觀看直播，請登入或註冊後再使用 AR 互動特效。','Guests can only watch. Sign in or create an account to use AR interactive effects.','Gäste können nur zusehen. Melde dich an oder registriere dich, um AR-Interaktionseffekte zu nutzen.','Tetamu hanya boleh menonton. Log masuk atau daftar untuk menggunakan kesan interaktif AR.'],
+ ['互動太頻繁，請稍候再試。','Too many interactions. Please wait a moment.','Zu viele Interaktionen. Bitte kurz warten.','Terlalu banyak interaksi. Sila tunggu sebentar.']
+].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
+// edit by yanxi - 新增（v57.5 自拍鏡像開關）：開關名稱、說明與切換提示（另立陣列加入，不改動原陣列內容）
+[
+ ['自拍鏡像','Mirror Selfie Preview','Selfie-Vorschau spiegeln','Cermin Pratonton Swafoto'],
+ ['開啟後，只有你自己看到的攝影機預覽會左右鏡像，觀眾看到的畫面不受影響。','Only your own camera preview is mirrored. Viewers see the normal video.','Nur deine eigene Kameravorschau wird gespiegelt. Zuschauer sehen das normale Video.','Hanya pratonton kamera anda sendiri dicerminkan. Penonton melihat video biasa.'],
+ ['自拍鏡像已開啟：只有你自己看到的攝影機預覽會左右鏡像，觀眾看到的畫面不受影響。','Mirror Selfie Preview is on: only your own camera preview is mirrored. Viewers see the normal video.','Selfie-Vorschau wird gespiegelt: Nur deine eigene Kameravorschau ist gespiegelt. Zuschauer sehen das normale Video.','Cermin Pratonton Swafoto dihidupkan: hanya pratonton kamera anda sendiri dicerminkan. Penonton melihat video biasa.'],
+ ['自拍鏡像已關閉：你的攝影機預覽恢復正常方向，觀眾看到的畫面不受影響。','Mirror Selfie Preview is off: your camera preview shows the normal direction. Viewers see the normal video.','Selfie-Vorschau wird nicht gespiegelt: Deine Kameravorschau zeigt wieder die normale Richtung. Zuschauer sehen das normale Video.','Cermin Pratonton Swafoto dimatikan: pratonton kamera anda kembali ke arah biasa. Penonton melihat video biasa.']
+].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
+// edit by yanxi - 新增（v58 互動權限）：「允許觀眾使用特效互動」開關、觀眾端停用提示與伺服器拒絕訊息（另立陣列加入，不改動原陣列內容）
+[
+ ['允許觀眾使用特效互動','Allow Viewer Interactions','Zuschauer-Interaktionen erlauben','Benarkan Interaksi Penonton'],
+ ['開啟中：觀眾可以使用灌酒、捏捏頭、臉部塗鴉與 Emoji 攻擊。禮物不受此開關影響。','On: viewers can use Pour a Drink, Head Pat, Face Doodle and Emoji Attack. Gifts are not affected by this switch.','An: Zuschauer können Einschenken, Kopftätscheln, Gesichtskritzelei und Emoji-Angriff nutzen. Geschenke sind davon nicht betroffen.','Hidup: penonton boleh menggunakan Tuang Minuman, Tepuk Kepala, Contengan Muka dan Serangan Emoji. Hadiah tidak terjejas oleh suis ini.'],
+ ['已關閉：觀眾目前無法使用灌酒、捏捏頭、臉部塗鴉與 Emoji 攻擊。禮物不受此開關影響。','Off: viewers cannot use Pour a Drink, Head Pat, Face Doodle or Emoji Attack right now. Gifts are not affected by this switch.','Aus: Zuschauer können Einschenken, Kopftätscheln, Gesichtskritzelei und Emoji-Angriff derzeit nicht nutzen. Geschenke sind davon nicht betroffen.','Mati: penonton tidak boleh menggunakan Tuang Minuman, Tepuk Kepala, Contengan Muka atau Serangan Emoji buat masa ini. Hadiah tidak terjejas oleh suis ini.'],
+ ['主播目前已關閉互動特效','The host has disabled interactive effects','Der Host hat die Interaktionseffekte deaktiviert','Hos telah mematikan kesan interaktif'],
+ ['主播已重新開放互動特效','The host has enabled interactive effects again','Der Host hat die Interaktionseffekte wieder aktiviert','Hos telah menghidupkan semula kesan interaktif'],
+ ['已允許觀眾使用特效互動。','Viewer interactions are now allowed.','Zuschauer-Interaktionen sind jetzt erlaubt.','Interaksi penonton kini dibenarkan.'],
+ ['已關閉觀眾特效互動，進行中的互動已停止。','Viewer interactions are now off. Effects in progress have stopped.','Zuschauer-Interaktionen sind jetzt aus. Laufende Effekte wurden beendet.','Interaksi penonton kini dimatikan. Kesan yang sedang berjalan telah dihentikan.'],
+ ['互動權限尚未變更，請確認連線後再試一次。','The interaction setting was not changed. Check your connection and try again.','Die Interaktionseinstellung wurde nicht geändert. Prüfe deine Verbindung und versuche es erneut.','Tetapan interaksi tidak diubah. Semak sambungan anda dan cuba lagi.'],
+ ['只有主播可以變更觀眾互動特效權限。','Only the host can change viewer interaction permissions.','Nur der Host kann die Interaktionsrechte der Zuschauer ändern.','Hanya hos boleh menukar kebenaran interaksi penonton.']
+].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
+// edit by yanxi - 新增（v58 整合）：組員 youzi 跨房 PK 介面與後端錯誤訊息的英／德／馬來文翻譯（另立陣列加入，不改動原陣列內容；中文原文出自組員程式碼）
+[
+ ['PK 對戰中','PK battle live','PK-Duell läuft','PK sedang berlangsung'],
+ ['結束 PK','End PK','PK beenden','Tamatkan PK'],
+ ['本房','This room','Dieser Raum','Bilik ini'],
+ ['對方房','Opponent room','Gegnerischer Raum','Bilik lawan'],
+ ['輸入對方ID發起 PK','Enter the other host\'s ID to start a PK','ID des anderen Hosts für ein PK eingeben','Masukkan ID hos lain untuk memulakan PK'],
+ ['發起 PK','Start PK','PK starten','Mulakan PK'],
+ ['收到跨房 PK 邀請','PK invitation received','PK-Einladung erhalten','Jemputan PK diterima'],
+ ['PK 已結束','PK ended','PK beendet','PK tamat'],
+ ['時間到，結算中...','Time\'s up, counting scores...','Zeit abgelaufen, Punkte werden gezählt …','Masa tamat, mengira mata...'],
+ ['對方已拒絕 PK 邀請','The other host declined the PK invitation','Der andere Host hat die PK-Einladung abgelehnt','Hos lain menolak jemputan PK'],
+ ['只有主講人可以發起 PK','Only the host can start a PK','Nur der Host kann ein PK starten','Hanya hos boleh memulakan PK'],
+ ['目前已經在進行 PK','A PK is already in progress','Es läuft bereits ein PK','PK sedang berlangsung'],
+ ['請輸入有效的對方主播帳號','Enter a valid host account','Gib ein gültiges Host-Konto ein','Masukkan akaun hos yang sah'],
+ ['找不到該主播或對方目前不在直播間中','That host was not found or is not live right now','Dieser Host wurde nicht gefunden oder ist gerade nicht live','Hos itu tidak ditemui atau tiada dalam siaran sekarang'],
+ ['對方主播目前正在進行其他 PK','That host is already in another PK','Dieser Host ist bereits in einem anderen PK','Hos itu sedang dalam PK lain'],
+ ['只有參與 PK 的主講人可以結束 PK','Only the hosts in this PK can end it','Nur die Hosts dieses PKs können es beenden','Hanya hos dalam PK ini boleh menamatkannya'],
+].forEach(([zh,en,de,ms])=>{dictionary.set(zh,en);germanDictionary.set(zh,de);malayDictionary.set(zh,ms);});
 const dictionaries = {en: dictionary, de: germanDictionary, ms: malayDictionary};
 const reverse = new Map([...dictionary, ...germanDictionary, ...malayDictionary].map(([zh,value])=>[value,zh]));
 let lang;
@@ -834,6 +929,16 @@ const templates = [
  [/^點一下開始觀看 (.+) 的直播並播放聲音$/,m=>choose(m[0],`Tap to watch ${m[1]}'s stream with sound`,`Tippe, um den Stream von ${m[1]} mit Ton anzusehen`,`Tekan untuk menonton siaran ${m[1]} dengan suara`)],
  [/^裝置存取失敗: (.+)$/,m=>choose(m[0],`Device access failed: ${m[1]}`,`Gerätezugriff fehlgeschlagen: ${m[1]}`,`Akses peranti gagal: ${m[1]}`)]
 ];
+// edit by yanxi - 新增：AR 互動特效聊天室提示模板「使用互動 [特效名稱]」（以 push 加入，不改動原陣列內容）
+templates.push([/^使用互動 \[(.+)\]$/,m=>choose(m[0],`Used [${gift(m[1])}]`,`Verwendet: [${gift(m[1])}]`,`Menggunakan [${gift(m[1])}]`)]);
+// edit by yanxi - 新增（v58 整合）：組員 youzi 跨房 PK 的動態提示（邀請、拒絕、結算）翻譯模板（以 push 加入，不改動原陣列內容）
+templates.push(
+ [/^收到來自「(.+)」的跨房 PK 邀請$/,m=>choose(m[0],`PK invitation from ${m[1]}`,`PK-Einladung von ${m[1]}`,`Jemputan PK daripada ${m[1]}`)],
+ [/^主播「(.+)」拒絕了 PK 邀請$/,m=>choose(m[0],`${m[1]} declined the PK invitation`,`${m[1]} hat die PK-Einladung abgelehnt`,`${m[1]} menolak jemputan PK`)],
+ [/^🏆 PK 結束！勝者：【(.+)】（(.+) (\d+) 分 vs (.+) (\d+) 分）$/,m=>choose(m[0],`🏆 PK over! Winner: ${m[1]} (${m[2]} ${m[3]} vs ${m[4]} ${m[5]})`,`🏆 PK vorbei! Gewinner: ${m[1]} (${m[2]} ${m[3]} vs ${m[4]} ${m[5]})`,`🏆 PK tamat! Pemenang: ${m[1]} (${m[2]} ${m[3]} lwn ${m[4]} ${m[5]})`)],
+ [/^🤝 PK 結束！雙方平手（(.+) (\d+) 分 vs (.+) (\d+) 分）$/,m=>choose(m[0],`🤝 PK over! It's a draw (${m[1]} ${m[2]} vs ${m[3]} ${m[4]})`,`🤝 PK vorbei! Unentschieden (${m[1]} ${m[2]} vs ${m[3]} ${m[4]})`,`🤝 PK tamat! Seri (${m[1]} ${m[2]} lwn ${m[3]} ${m[4]})`)],
+ [/^對方斷線，PK 提前結束（(.+) (\d+) : (\d+) (.+)）$/,m=>choose(m[0],`Opponent disconnected, PK ended early (${m[1]} ${m[2]} : ${m[3]} ${m[4]})`,`Gegner getrennt, PK vorzeitig beendet (${m[1]} ${m[2]} : ${m[3]} ${m[4]})`,`Lawan terputus, PK tamat awal (${m[1]} ${m[2]} : ${m[3]} ${m[4]})`)]
+);
 function translate(value, templateOnly=false) {
  const match=/^(\s*)([\s\S]*?)(\s*)$/.exec(value), text=match[2];
  let result=text;
